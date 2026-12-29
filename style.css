@@ -87,12 +87,12 @@ body {
 }
 
 /* ---------- app frame ---------- */
-#app-view { display: flex; flex-direction: column; height: 100dvh; }
+#app-view { display: flex; flex-direction: column; height: 100dvh; margin-right: 88px; }
 .topbar {
   display: flex;
   gap: 10px;
   align-items: center;
-  padding: 10px 88px 10px 12px;
+  padding: 10px 12px;
   background: var(--green);
 }
 .topbar select {
@@ -108,7 +108,6 @@ body {
 }
 .totals {
   display: flex;
-  padding-right: 88px;
   background: #fff;
   border-bottom: 2px solid var(--line);
 }
@@ -135,7 +134,7 @@ body {
   column-gap: 8px;
   align-items: center;
   width: 100%;
-  padding: 9px 88px 9px 12px;
+  padding: 9px 12px;
   background: #fff;
   border: none;
   border-bottom: 1px solid var(--line);
@@ -163,7 +162,7 @@ body {
 .empty-note { padding: 32px 16px; text-align: center; color: var(--muted); }
 
 .actionbar {
-  padding: 10px 88px calc(10px + env(safe-area-inset-bottom)) 12px;
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
   background: var(--paper);
   border-top: 1px solid var(--line);
 }
@@ -209,7 +208,7 @@ body {
   /* Wide screens (foldable open, tablet, desktop): stretch full width. */
   .modal { align-items: center; }
   .modal-card { max-width: 560px; border-radius: 16px; }
-  .entry-row { grid-template-columns: 40px 84px 1fr 130px 130px; grid-template-rows: auto; padding: 10px 88px 10px 20px; }
+  .entry-row { grid-template-columns: 40px 84px 1fr 130px 130px; grid-template-rows: auto; padding: 10px 20px; }
   .entry-row .clr { grid-row: auto; }
   .entry-row .memo { grid-column: 3; }
 }

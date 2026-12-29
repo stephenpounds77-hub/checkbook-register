@@ -157,8 +157,8 @@ body {
 .entry-row .amount { font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
 .entry-row .amount.out { color: var(--red); }
 .entry-row .amount.in { color: var(--green-bright); }
-.entry-row .memo { font-size: 14px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.entry-row .balance { font-size: 14px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.entry-row .memo { font-size: 14px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; grid-column: 2 / 4; }
+.entry-row .balance { font-size: 14px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; grid-column: 4; }
 .empty-note { padding: 32px 16px; text-align: center; color: var(--muted); }
 
 .actionbar {

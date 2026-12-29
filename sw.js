@@ -1,14 +1,13 @@
 // Checkbook Register service worker.
 // Caches the app shell so the home-screen icon opens instantly; all data
 // always comes live from Supabase (API requests are never cached).
-const CACHE = "checkbook-shell-v7";
+const CACHE = "checkbook-shell-v8";
 const SHELL = [
   "./",
   "./index.html",
   "./style.css",
   "./app.js",
   "./config.js",
-  "./manifest.json",
   "./icon-192.png",
   "./icon-512.png",
   "./apple-touch-icon.png",

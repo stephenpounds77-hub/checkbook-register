@@ -68,7 +68,10 @@
   // cannot be wiped — so the key rides in the address and is sent as a
   // header the database checks (device_key_ok in the SQL schema). With a
   // key, no sign-in at all; without one, the email flow applies.
-  const deviceKey = (window.location.hash.match(/k=([A-Za-z0-9]+)/) || [])[1] || "";
+  const deviceKey =
+    (window.location.search.match(/k=([A-Za-z0-9]+)/) ||
+      window.location.hash.match(/k=([A-Za-z0-9]+)/) ||
+      [])[1] || "";
   const deviceMode = deviceKey.length >= 16;
 
   const db = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, {

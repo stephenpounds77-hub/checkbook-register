@@ -32,6 +32,22 @@
       <p id="signin-error" class="error" role="alert"></p>
       <p id="signin-note" class="note" role="status"></p>
       <p class="switch-line"><button type="button" id="mode-toggle" class="link-btn">Create account</button></p>
+      <p class="switch-line" id="forgot-line"><button type="button" id="forgot-toggle" class="link-btn">Forgot password</button></p>
+    </form>
+  </div>
+</section>
+
+<!-- Set a new password (arrive here from the reset email link) -->
+<section id="reset-view" class="view" hidden>
+  <div class="signin-box">
+    <img class="signin-icon" src="icon-192.png" alt="">
+    <h1>Set a new password</h1>
+    <form id="reset-form">
+      <label>New password
+        <input id="reset-password" type="password" autocomplete="new-password" required>
+      </label>
+      <button type="submit" class="big-btn primary">Save new password</button>
+      <p id="reset-error" class="error" role="alert"></p>
     </form>
   </div>
 </section>

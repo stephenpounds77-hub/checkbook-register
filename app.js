@@ -5,7 +5,7 @@
   "use strict";
 
   const $ = (id) => document.getElementById(id);
-  const views = { signin: $("signin-view"), setup: $("setup-view"), app: $("app-view") };
+  const views = { signin: $("signin-view"), setup: $("setup-view"), app: $("app-view"), reset: $("reset-view") };
 
   function show(name) {
     for (const k of Object.keys(views)) views[k].hidden = k !== name;
@@ -60,8 +60,47 @@
       authMode === "signup" ? "Sign in instead" : "Create account";
     $("signin-password").autocomplete =
       authMode === "signup" ? "new-password" : "current-password";
+    $("forgot-line").hidden = authMode === "signup";
     $("signin-error").textContent = "";
     $("signin-note").textContent = "";
+  });
+
+  $("forgot-toggle").addEventListener("click", async () => {
+    const email = $("signin-email").value.trim();
+    $("signin-error").textContent = "";
+    $("signin-note").textContent = "";
+    if (!email) {
+      $("signin-error").textContent = "Enter your email above first.";
+      return;
+    }
+    const { error } = await db.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin + window.location.pathname,
+    });
+    if (error) {
+      $("signin-error").textContent = error.message;
+      return;
+    }
+    $("signin-note").textContent =
+      "Check your email — the reset link brings you back here to set a new password.";
+  });
+
+  $("reset-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    $("reset-error").textContent = "";
+    const { error } = await db.auth.updateUser({
+      password: $("reset-password").value,
+    });
+    if (error) {
+      $("reset-error").textContent = error.message;
+      return;
+    }
+    const { data } = await db.auth.getSession();
+    if (data && data.session) {
+      show("app");
+      loadAccounts();
+    } else {
+      show("signin");
+    }
   });
 
   $("signin-form").addEventListener("submit", async (ev) => {
@@ -89,7 +128,11 @@
 
   $("signout-btn").addEventListener("click", () => db.auth.signOut());
 
-  db.auth.onAuthStateChange((_event, session) => {
+  db.auth.onAuthStateChange((event, session) => {
+    if (event === "PASSWORD_RECOVERY") {
+      show("reset");
+      return;
+    }
     if (session) {
       show("app");
       loadAccounts();

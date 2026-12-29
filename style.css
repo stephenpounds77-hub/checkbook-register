@@ -49,6 +49,15 @@ body {
   background: #fff;
 }
 .error { color: var(--red); min-height: 1.2em; font-weight: 600; }
+.note { color: var(--green-bright); min-height: 1.2em; font-weight: 600; }
+.switch-line { text-align: center; margin-top: 4px; }
+.link-btn { background: none; border: none; padding: 8px; font: inherit; font-weight: 600; color: var(--green-bright); text-decoration: underline; cursor: pointer; }
+
+/* The hidden attribute must always win — the view sections carry their own
+   display rules below, which otherwise stack every view on one page
+   (the Dec 29, 2026 sign-in screenshot showed the register shell under
+   the sign-in form). */
+[hidden] { display: none !important; }
 
 /* ---------- buttons ---------- */
 .big-btn {

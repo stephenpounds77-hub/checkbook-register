@@ -51,14 +51,40 @@
   let moneyIn = false;
 
   // ---- auth ----
+  let authMode = "signin";
+  $("mode-toggle").addEventListener("click", () => {
+    authMode = authMode === "signin" ? "signup" : "signin";
+    $("signin-submit").textContent =
+      authMode === "signup" ? "Create account" : "Sign in";
+    $("mode-toggle").textContent =
+      authMode === "signup" ? "Sign in instead" : "Create account";
+    $("signin-password").autocomplete =
+      authMode === "signup" ? "new-password" : "current-password";
+    $("signin-error").textContent = "";
+    $("signin-note").textContent = "";
+  });
+
   $("signin-form").addEventListener("submit", async (ev) => {
     ev.preventDefault();
     $("signin-error").textContent = "";
-    const { error } = await db.auth.signInWithPassword({
+    $("signin-note").textContent = "";
+    const creds = {
       email: $("signin-email").value.trim(),
       password: $("signin-password").value,
-    });
-    if (error) $("signin-error").textContent = error.message;
+    };
+    const { data, error } =
+      authMode === "signup"
+        ? await db.auth.signUp(creds)
+        : await db.auth.signInWithPassword(creds);
+    if (error) {
+      $("signin-error").textContent = error.message;
+      return;
+    }
+    if (authMode === "signup" && !(data && data.session)) {
+      $("signin-note").textContent =
+        "Account created — check your email to confirm it, then sign in.";
+    }
+    // With a session, onAuthStateChange below swaps to the register.
   });
 
   $("signout-btn").addEventListener("click", () => db.auth.signOut());

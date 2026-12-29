@@ -1,7 +1,7 @@
 // Checkbook Register service worker.
 // Caches the app shell so the home-screen icon opens instantly; all data
 // always comes live from Supabase (API requests are never cached).
-const CACHE = "checkbook-shell-v11";
+const CACHE = "checkbook-shell-v12";
 const SHELL = [
   "./",
   "./index.html",
@@ -43,19 +43,20 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
-  // Same-origin GETs: cache first, refresh in the background.
+  // Same-origin GETs: NETWORK first, cache as fallback. The register is
+  // useless offline anyway (entries come live from Supabase), and cache-first
+  // made every update take several open/close cycles to appear on Stephen's
+  // phone (seven, Dec 29, 2026). Network-first lands updates on the first
+  // open; the cache only covers a network failure.
   if (event.request.method === "GET" && url.origin === self.location.origin) {
     event.respondWith(
-      caches.match(event.request).then((hit) => {
-        const refresh = fetch(event.request)
-          .then((res) => {
-            const copy = res.clone();
-            caches.open(CACHE).then((cache) => cache.put(event.request, copy));
-            return res;
-          })
-          .catch(() => hit);
-        return hit || refresh;
-      })
+      fetch(event.request)
+        .then((res) => {
+          const copy = res.clone();
+          caches.open(CACHE).then((cache) => cache.put(event.request, copy));
+          return res;
+        })
+        .catch(() => caches.match(event.request))
     );
   }
   // Everything else (Supabase API, the Supabase CDN script): straight to

@@ -23,7 +23,49 @@
     return;
   }
 
-  const db = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+  // Session storage: IndexedDB first. iOS clears localStorage for
+  // home-screen web apps when they close (found live Dec 29, 2026: Stephen
+  // signed in with a code, closed, reopened, and was asked again), while
+  // IndexedDB is kept as real app data. Falls back to localStorage.
+  const idbStorage = {
+    _db: null,
+    _open() {
+      if (this._db) return Promise.resolve(this._db);
+      return new Promise((resolve, reject) => {
+        const req = window.indexedDB.open("checkbook-auth", 1);
+        req.onupgradeneeded = () => req.result.createObjectStore("kv");
+        req.onsuccess = () => { this._db = req.result; resolve(this._db); };
+        req.onerror = () => reject(req.error);
+      });
+    },
+    async _req(mode, make) {
+      const db = await this._open();
+      return new Promise((resolve, reject) => {
+        const store = db.transaction("kv", mode).objectStore("kv");
+        const req = make(store);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    },
+    async getItem(key) {
+      try {
+        const v = await this._req("readonly", (s) => s.get(key));
+        return v === undefined ? null : v;
+      } catch { return window.localStorage.getItem(key); }
+    },
+    async setItem(key, value) {
+      try { await this._req("readwrite", (s) => s.put(value, key)); }
+      catch { window.localStorage.setItem(key, value); }
+    },
+    async removeItem(key) {
+      try { await this._req("readwrite", (s) => s.delete(key)); }
+      catch { window.localStorage.removeItem(key); }
+    },
+  };
+
+  const db = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, {
+    auth: { storage: idbStorage, persistSession: true, autoRefreshToken: true },
+  });
 
   // ---- money helpers (all math in integer cents) ----
   const toCents = (dollars) => Math.round(Number(dollars) * 100);

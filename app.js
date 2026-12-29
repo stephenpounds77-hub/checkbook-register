@@ -50,13 +50,20 @@
   let editingId = null;
   let moneyIn = false;
 
-  // ---- auth: email sign-in link only, no password (Dec 29, 2026) ----
+  // ---- auth: email sign-in link + code, no password (Dec 29, 2026) ----
+  // The link signs in a regular browser. The home-screen app is its own
+  // storage container on iOS and a link can never open inside it, so the
+  // email also carries a 6-digit code to type into the app itself; that
+  // session persists in the app's own storage.
+  let otpEmail = "";
+
   $("signin-form").addEventListener("submit", async (ev) => {
     ev.preventDefault();
     $("signin-error").textContent = "";
     $("signin-note").textContent = "";
+    otpEmail = $("signin-email").value.trim();
     const { error } = await db.auth.signInWithOtp({
-      email: $("signin-email").value.trim(),
+      email: otpEmail,
       options: {
         emailRedirectTo: window.location.origin + window.location.pathname,
         shouldCreateUser: false,
@@ -67,7 +74,31 @@
       return;
     }
     $("signin-note").textContent =
-      "Check your email — tap the sign-in link in the message and your register opens.";
+      "Email sent. On a computer or in this browser you can tap the link in it. In this home-screen app, type the 6-digit code from the email below.";
+    $("signin-form").hidden = true;
+    $("code-form").hidden = false;
+    $("code-input").focus();
+  });
+
+  $("code-back").addEventListener("click", () => {
+    $("code-form").hidden = true;
+    $("signin-form").hidden = false;
+    $("code-error").textContent = "";
+  });
+
+  $("code-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    $("code-error").textContent = "";
+    const { error } = await db.auth.verifyOtp({
+      email: otpEmail,
+      token: $("code-input").value.trim(),
+      type: "email",
+    });
+    if (error) {
+      $("code-error").textContent = error.message;
+      return;
+    }
+    // Session is set; onAuthStateChange swaps to the register.
   });
 
   $("signout-btn").addEventListener("click", () => db.auth.signOut());

@@ -63,8 +63,17 @@
     },
   };
 
+  // Device key: the home-screen icon's URL ends with #k=<key>. iOS wipes
+  // every kind of storage for home-screen apps, but the icon's own address
+  // cannot be wiped — so the key rides in the address and is sent as a
+  // header the database checks (device_key_ok in the SQL schema). With a
+  // key, no sign-in at all; without one, the email flow applies.
+  const deviceKey = (window.location.hash.match(/k=([A-Za-z0-9]+)/) || [])[1] || "";
+  const deviceMode = deviceKey.length >= 16;
+
   const db = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, {
     auth: { storage: idbStorage, persistSession: true, autoRefreshToken: true },
+    global: deviceMode ? { headers: { "x-device-key": deviceKey } } : {},
   });
 
   // ---- money helpers (all math in integer cents) ----
@@ -146,6 +155,7 @@
   $("signout-btn").addEventListener("click", () => db.auth.signOut());
 
   db.auth.onAuthStateChange((_event, session) => {
+    if (deviceMode) return; // the key, not a session, opens the register
     if (session) {
       show("app");
       loadAccounts();
@@ -154,12 +164,20 @@
     }
   });
 
+  if (deviceMode) {
+    $("signout-btn").hidden = true;
+    show("app");
+    loadAccounts().then((ok) => {
+      if (ok === false) show("signin"); // key rejected: fall back to email
+    });
+  }
+
   // ---- data ----
   async function loadAccounts() {
     const { data, error } = await db.from("accounts").select("id, name").order("id");
     if (error) {
       alert("Could not load accounts: " + error.message);
-      return;
+      return false;
     }
     accounts = data || [];
     const picker = $("account-picker");

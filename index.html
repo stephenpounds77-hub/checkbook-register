@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Checkbook Register</title>
+<meta name="theme-color" content="#17402b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Checkbook">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Sign-in -->
+<section id="signin-view" class="view" hidden>
+  <div class="signin-box">
+    <img class="signin-icon" src="icon-192.png" alt="">
+    <h1>Checkbook Register</h1>
+    <form id="signin-form">
+      <label>Email
+        <input id="signin-email" type="email" autocomplete="username" required>
+      </label>
+      <label>Password
+        <input id="signin-password" type="password" autocomplete="current-password" required>
+      </label>
+      <button type="submit" class="big-btn primary">Sign in</button>
+      <p id="signin-error" class="error" role="alert"></p>
+    </form>
+  </div>
+</section>
+
+<!-- Setup problem -->
+<section id="setup-view" class="view" hidden>
+  <div class="signin-box">
+    <h1>Checkbook Register</h1>
+    <p>This copy is not connected yet. Fill in <code>config.js</code> with the
+    Supabase project URL and anon key (see README.md), then reload.</p>
+  </div>
+</section>
+
+<!-- Register -->
+<section id="app-view" class="view" hidden>
+  <header class="topbar">
+    <select id="account-picker" aria-label="Account"></select>
+    <button id="signout-btn" class="small-btn" type="button">Sign out</button>
+  </header>
+
+  <div class="totals" role="group" aria-label="Totals">
+    <div class="total"><span class="total-label">Balance</span><span class="total-value" id="total-balance">—</span></div>
+    <div class="total"><span class="total-label">Cleared</span><span class="total-value" id="total-cleared">—</span></div>
+    <div class="total"><span class="total-label">Outstanding</span><span class="total-value" id="total-outstanding">—</span></div>
+  </div>
+
+  <main id="register" class="register" aria-label="Register"></main>
+
+  <footer class="actionbar">
+    <button id="add-btn" class="big-btn primary" type="button">+ Add entry</button>
+  </footer>
+</section>
+
+<!-- Entry form -->
+<div id="entry-modal" class="modal" hidden>
+  <div class="modal-card">
+    <h2 id="entry-form-title">Add entry</h2>
+    <form id="entry-form">
+      <label>Date
+        <input id="f-date" type="date" required>
+      </label>
+      <label>Payee
+        <input id="f-payee" type="text" list="payee-list" autocomplete="off">
+        <datalist id="payee-list"></datalist>
+      </label>
+      <label>Memo
+        <input id="f-memo" type="text" autocomplete="off">
+      </label>
+      <div class="inout" role="group" aria-label="Money in or out">
+        <button type="button" id="f-out" class="toggle-btn selected">Money out</button>
+        <button type="button" id="f-in" class="toggle-btn">Money in</button>
+      </div>
+      <label>Amount
+        <input id="f-amount" type="number" inputmode="decimal" min="0" step="0.01" required>
+      </label>
+      <label class="check-row">
+        <input id="f-cleared" type="checkbox">
+        <span>Cleared</span>
+      </label>
+      <p id="entry-error" class="error" role="alert"></p>
+      <div class="form-buttons">
+        <button type="submit" class="big-btn primary">Save</button>
+        <button type="button" id="entry-cancel" class="big-btn">Cancel</button>
+      </div>
+      <button type="button" id="entry-delete" class="big-btn danger" hidden>Delete entry</button>
+    </form>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

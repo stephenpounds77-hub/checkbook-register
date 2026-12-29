@@ -1,0 +1,205 @@
+/* Checkbook Register — phone-first, big targets, plain labels.
+   Narrow/closed: single column. Wide (foldable open): stretches full width. */
+:root {
+  --green: #17402b;
+  --green-bright: #1e7a46;
+  --paper: #f7f4e9;
+  --ink: #1c1c1c;
+  --muted: #6b6b6b;
+  --line: #ddd6c2;
+  --red: #b3352b;
+  --row-alt: #fffdf4;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 17px;
+  -webkit-tap-highlight-color: transparent;
+}
+.view { min-height: 100%; }
+
+/* ---------- sign-in ---------- */
+.signin-box {
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 48px 24px;
+  text-align: center;
+}
+.signin-icon { width: 96px; height: 96px; border-radius: 20px; }
+.signin-box h1 { font-size: 26px; margin: 16px 0 24px; }
+.signin-box form { text-align: left; }
+.signin-box label, #entry-form label {
+  display: block;
+  font-weight: 600;
+  margin: 0 0 14px;
+}
+.signin-box input, #entry-form input[type="text"],
+#entry-form input[type="date"], #entry-form input[type="number"] {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 14px;
+  font-size: 17px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+}
+.error { color: var(--red); min-height: 1.2em; font-weight: 600; }
+
+/* ---------- buttons ---------- */
+.big-btn {
+  display: block;
+  width: 100%;
+  min-height: 54px;
+  padding: 14px;
+  font-size: 18px;
+  font-weight: 700;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  cursor: pointer;
+}
+.big-btn.primary { background: var(--green); border-color: var(--green); color: #fff; }
+.big-btn.danger { background: #fff; border-color: var(--red); color: var(--red); margin-top: 10px; }
+.small-btn {
+  min-height: 44px;
+  padding: 8px 14px;
+  font-size: 15px;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  cursor: pointer;
+}
+
+/* ---------- app frame ---------- */
+#app-view { display: flex; flex-direction: column; height: 100dvh; }
+.topbar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  background: var(--green);
+}
+.topbar select {
+  flex: 1;
+  min-height: 44px;
+  font-size: 17px;
+  font-weight: 700;
+  border-radius: 10px;
+  border: none;
+  padding: 8px 10px;
+  background: #fff;
+  color: var(--ink);
+}
+.totals {
+  display: flex;
+  background: #fff;
+  border-bottom: 2px solid var(--line);
+}
+.total {
+  flex: 1;
+  padding: 10px 6px;
+  text-align: center;
+  border-right: 1px solid var(--line);
+}
+.total:last-child { border-right: none; }
+.total-label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.total-value { display: block; font-size: 19px; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+/* ---------- register ---------- */
+.register {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.entry-row {
+  display: grid;
+  grid-template-columns: 34px 62px 1fr auto;
+  grid-template-rows: auto auto;
+  column-gap: 8px;
+  align-items: center;
+  width: 100%;
+  padding: 9px 12px;
+  background: #fff;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.entry-row:nth-child(even) { background: var(--row-alt); }
+.entry-row .clr {
+  grid-row: 1 / 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+}
+.entry-row .clr input { width: 24px; height: 24px; accent-color: var(--green-bright); }
+.entry-row .date { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.entry-row .payee { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.entry-row .amount { font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
+.entry-row .amount.out { color: var(--red); }
+.entry-row .amount.in { color: var(--green-bright); }
+.entry-row .memo { font-size: 14px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.entry-row .balance { font-size: 14px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.empty-note { padding: 32px 16px; text-align: center; color: var(--muted); }
+
+.actionbar {
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+}
+
+/* ---------- entry form ---------- */
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, .45);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 10;
+}
+.modal[hidden] { display: none; }
+.modal-card {
+  background: var(--paper);
+  width: 100%;
+  max-height: 92dvh;
+  overflow-y: auto;
+  border-radius: 16px 16px 0 0;
+  padding: 20px 18px calc(18px + env(safe-area-inset-bottom));
+}
+.modal-card h2 { margin: 0 0 16px; font-size: 22px; }
+.inout { display: flex; gap: 8px; margin: 0 0 14px; }
+.toggle-btn {
+  flex: 1;
+  min-height: 50px;
+  font-size: 16px;
+  font-weight: 700;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  cursor: pointer;
+}
+.toggle-btn.selected { background: var(--green); border-color: var(--green); color: #fff; }
+.check-row { display: flex !important; align-items: center; gap: 12px; min-height: 48px; }
+.check-row input { width: 26px; height: 26px; accent-color: var(--green-bright); }
+.form-buttons { display: flex; gap: 10px; }
+.form-buttons .big-btn { flex: 1; }
+
+@media (min-width: 700px) {
+  /* Wide screens (foldable open, tablet, desktop): stretch full width. */
+  .modal { align-items: center; }
+  .modal-card { max-width: 560px; border-radius: 16px; }
+  .entry-row { grid-template-columns: 40px 84px 1fr 130px 130px; grid-template-rows: auto; padding: 10px 20px; }
+  .entry-row .clr { grid-row: auto; }
+  .entry-row .memo { grid-column: 3; }
+}

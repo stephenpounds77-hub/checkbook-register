@@ -16,38 +16,18 @@
 </head>
 <body>
 
-<!-- Sign-in -->
+<!-- Sign-in: email link only, no password (Stephen's choice, Dec 29, 2026) -->
 <section id="signin-view" class="view" hidden>
   <div class="signin-box">
     <img class="signin-icon" src="icon-192.png" alt="">
     <h1>Checkbook Register</h1>
     <form id="signin-form">
       <label>Email
-        <input id="signin-email" type="email" autocomplete="username" required>
+        <input id="signin-email" type="email" autocomplete="email" required>
       </label>
-      <label>Password
-        <input id="signin-password" type="password" autocomplete="current-password" required>
-      </label>
-      <button type="submit" id="signin-submit" class="big-btn primary">Sign in</button>
+      <button type="submit" id="signin-submit" class="big-btn primary">Email me a sign-in link</button>
       <p id="signin-error" class="error" role="alert"></p>
       <p id="signin-note" class="note" role="status"></p>
-      <p class="switch-line"><button type="button" id="mode-toggle" class="link-btn">Create account</button></p>
-      <p class="switch-line" id="forgot-line"><button type="button" id="forgot-toggle" class="link-btn">Forgot password</button></p>
-    </form>
-  </div>
-</section>
-
-<!-- Set a new password (arrive here from the reset email link) -->
-<section id="reset-view" class="view" hidden>
-  <div class="signin-box">
-    <img class="signin-icon" src="icon-192.png" alt="">
-    <h1>Set a new password</h1>
-    <form id="reset-form">
-      <label>New password
-        <input id="reset-password" type="password" autocomplete="new-password" required>
-      </label>
-      <button type="submit" class="big-btn primary">Save new password</button>
-      <p id="reset-error" class="error" role="alert"></p>
     </form>
   </div>
 </section>

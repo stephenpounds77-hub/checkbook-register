@@ -5,7 +5,7 @@
   "use strict";
 
   const $ = (id) => document.getElementById(id);
-  const views = { signin: $("signin-view"), setup: $("setup-view"), app: $("app-view"), reset: $("reset-view") };
+  const views = { signin: $("signin-view"), setup: $("setup-view"), app: $("app-view") };
 
   function show(name) {
     for (const k of Object.keys(views)) views[k].hidden = k !== name;
@@ -50,89 +50,29 @@
   let editingId = null;
   let moneyIn = false;
 
-  // ---- auth ----
-  let authMode = "signin";
-  $("mode-toggle").addEventListener("click", () => {
-    authMode = authMode === "signin" ? "signup" : "signin";
-    $("signin-submit").textContent =
-      authMode === "signup" ? "Create account" : "Sign in";
-    $("mode-toggle").textContent =
-      authMode === "signup" ? "Sign in instead" : "Create account";
-    $("signin-password").autocomplete =
-      authMode === "signup" ? "new-password" : "current-password";
-    $("forgot-line").hidden = authMode === "signup";
+  // ---- auth: email sign-in link only, no password (Dec 29, 2026) ----
+  $("signin-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
     $("signin-error").textContent = "";
     $("signin-note").textContent = "";
-  });
-
-  $("forgot-toggle").addEventListener("click", async () => {
-    const email = $("signin-email").value.trim();
-    $("signin-error").textContent = "";
-    $("signin-note").textContent = "";
-    if (!email) {
-      $("signin-error").textContent = "Enter your email above first.";
-      return;
-    }
-    const { error } = await db.auth.resetPasswordForEmail(email, {
-      redirectTo: window.location.origin + window.location.pathname,
+    const { error } = await db.auth.signInWithOtp({
+      email: $("signin-email").value.trim(),
+      options: {
+        emailRedirectTo: window.location.origin + window.location.pathname,
+        shouldCreateUser: false,
+      },
     });
     if (error) {
       $("signin-error").textContent = error.message;
       return;
     }
     $("signin-note").textContent =
-      "Check your email — the reset link brings you back here to set a new password.";
-  });
-
-  $("reset-form").addEventListener("submit", async (ev) => {
-    ev.preventDefault();
-    $("reset-error").textContent = "";
-    const { error } = await db.auth.updateUser({
-      password: $("reset-password").value,
-    });
-    if (error) {
-      $("reset-error").textContent = error.message;
-      return;
-    }
-    const { data } = await db.auth.getSession();
-    if (data && data.session) {
-      show("app");
-      loadAccounts();
-    } else {
-      show("signin");
-    }
-  });
-
-  $("signin-form").addEventListener("submit", async (ev) => {
-    ev.preventDefault();
-    $("signin-error").textContent = "";
-    $("signin-note").textContent = "";
-    const creds = {
-      email: $("signin-email").value.trim(),
-      password: $("signin-password").value,
-    };
-    const { data, error } =
-      authMode === "signup"
-        ? await db.auth.signUp(creds)
-        : await db.auth.signInWithPassword(creds);
-    if (error) {
-      $("signin-error").textContent = error.message;
-      return;
-    }
-    if (authMode === "signup" && !(data && data.session)) {
-      $("signin-note").textContent =
-        "Account created — check your email to confirm it, then sign in.";
-    }
-    // With a session, onAuthStateChange below swaps to the register.
+      "Check your email — tap the sign-in link in the message and your register opens.";
   });
 
   $("signout-btn").addEventListener("click", () => db.auth.signOut());
 
-  db.auth.onAuthStateChange((event, session) => {
-    if (event === "PASSWORD_RECOVERY") {
-      show("reset");
-      return;
-    }
+  db.auth.onAuthStateChange((_event, session) => {
     if (session) {
       show("app");
       loadAccounts();

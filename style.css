@@ -89,19 +89,20 @@ body {
 }
 
 /* ---------- app frame ---------- */
-/* The 88px right margin keeps app content clear of the Duo's own system
-   rail pill, which overlays the right edge of the screen. The margin
-   belongs to the SCREEN's right edge, so it stays put in both rail
-   positions below: with the rail on the right, the rail stands
-   immediately inside that 88px strip — the outermost app element on
-   that side, its icons fully tappable, never under the system pill —
-   and the entries stay clear of the pill exactly as they do with the
-   rail on the left. */
+/* The 88px margin is the RAIL SPACE (Stephen, Dec 31, 2026): the strip
+   at the screen's edge that the Duo's own system rail pill overlays.
+   Register content stays out of it — and the tool icons live IN it
+   (see .rail below) instead of in a column carved out of the register,
+   so the register keeps every pixel of its own width. The default
+   position is the right edge: full screen and the closed cover put
+   the system strip there (Stephen's screenshots), and so does the
+   right half of a split screen — the strip is always on the app
+   window's outer edge. When the side detection in app.js (placeRail)
+   positively places the app in the LEFT half of a split screen, the
+   rail-left class trades the margin to the left and the strip follows
+   it, so content never slides under the strip on either side. */
 #app-view { display: flex; flex-direction: row; height: 100dvh; margin-right: 88px; }
-/* Rail on the right (app in the right half of a split screen): reversing
-   the row puts the rail at the right end of the app area and the content
-   to its left. Side detection lives in app.js (placeRail). */
-#app-view.rail-right { flex-direction: row-reverse; }
+#app-view.rail-left { margin-right: 0; margin-left: 88px; }
 .main-col { flex: 1; min-width: 0; display: flex; flex-direction: column; height: 100%; }
 
 /* Hidden probe the rail detection reads env(viewport-segment-*) through:
@@ -118,18 +119,22 @@ body {
 }
 
 /* ---------- tool rail ---------- */
-/* An in-flow column that switches sides with the app (Stephen, Dec 31,
-   2026): left edge normally and in full screen; the right edge of the
-   app area when the app sits in the right half of a split screen, so it
-   always hugs the screen's outside edge. The icons anchor to the
-   BOTTOM of the rail: the top of the screen can hold the battery and
-   signal icons depending on which side things fall, so the top of the
-   rail stays empty green on both sides. The bottom padding carries the
-   safe-area inset, so the icons sit clear of the screen's bottom edge,
-   level with the + Add entry zone. */
+/* The three tool icons live in the rail space itself (Stephen, Dec 31,
+   2026: "They need to live in the RAIL SPACE!" — the in-flow column
+   this replaces ate 54px of the register's own width). The strip is a
+   fixed column exactly filling the reserved 88px margin: painted the
+   rail green so it reads as the rail, icons centred in it, anchored
+   to the BOTTOM with the safe-area inset — the top of the strip stays
+   empty green because the Duo's own clock and signal drawings sit up
+   there. Fixed, not a flex child: the register content takes the full
+   app width minus the reservation. placeRail's rail-left class moves
+   the strip to the left edge together with the margin (see above). */
 .rail {
-  flex: 0 0 54px;
-  width: 54px;
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 88px;
   background: var(--green);
   display: flex;
   flex-direction: column;
@@ -138,6 +143,7 @@ body {
   padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
   gap: 10px;
 }
+#app-view.rail-left .rail { right: auto; left: 0; }
 .rail-btn {
   width: 44px;
   height: 44px;

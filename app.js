@@ -429,25 +429,37 @@
   });
 
   // ---- tool rail ----
-  // The rail hugs the OUTSIDE edge of the screen (Stephen, Dec 31, 2026,
-  // correcting his own earlier read the same day): full screen and the
-  // closed cover put it on the left; in a split screen it stands on
-  // whichever edge is the screen's outer edge for the half the app sits
-  // in — left half, left edge; right half, RIGHT edge, never the centre
-  // seam. Its icons sit at the BOTTOM of the rail (see .rail in
-  // style.css): the top of the screen can hold the battery and signal
-  // icons depending on which side things fall, so the top of the rail
-  // stays empty on both sides.
+  // The three tool icons live in the RAIL SPACE (Stephen, Dec 31, 2026):
+  // the 88px strip #app-view's margin reserves at the screen's edge for
+  // the Duo's own system rail. The strip is a fixed column painted over
+  // that reservation (see .rail in style.css), NOT a column inside the
+  // register — the register keeps its full width. The icons sit at the
+  // BOTTOM of the strip: the top of the screen can hold the battery and
+  // signal icons depending on which side things fall, so the top of
+  // the strip stays empty on both sides.
   //
-  // Side detection is a ladder, most trustworthy signal first, and the
-  // rail goes right ONLY on a positive indication that the app sits in
-  // the right half — anything doubtful leaves it on the left:
+  // Which side the rail space sits on follows the app: the strip is
+  // always on the app window's OUTER edge (Stephen's screenshots,
+  // Dec 31). In the right half of a split screen the outer edge is the
+  // screen's far right; in the left half it is the far left. Full
+  // screen and the closed cover put it on the RIGHT (every screenshot;
+  // also the standing geometry Stephen confirmed Dec 29), and right is
+  // the default below. placeRail resolves 'left' | 'right': a positive
+  // LEFT-half verdict sets the rail-left class and the margin and the
+  // strip trade sides together (style.css), so the content never
+  // slides under the strip; anything else leaves the default right
+  // geometry in place.
+  //
+  // Side detection is a ladder, most trustworthy signal first. A rung
+  // answers ONLY on a positive indication of which half the app sits
+  // in — anything doubtful returns null and the ladder falls through
+  // to the default, never to a guessed left:
   //   1. Window Segments API (getWindowSegments).
   //   2. CSS viewport segments (media query + env() probe).
-  //   3. Window position on the screen (works in ordinary browser
-  //      windows; the home-screen app reports screenX = 0, so there it
-  //      simply never fires and the default stands).
-  //   4. Default: left.
+  //   3. Window position on the screen (proves the right half only;
+  //      works in ordinary browser windows — the home-screen app
+  //      reports screenX = 0, so there it simply never fires).
+  //   4. Default: strip on the right.
   function railSideFromSegments() {
     if (typeof window.getWindowSegments !== "function") return null;
     let segs;
@@ -460,16 +472,23 @@
     const list = Array.prototype.slice.call(segs).sort((a, b) => a.x - b.x);
     const span =
       list[list.length - 1].x + list[list.length - 1].width - list[0].x;
-    // A window spanning the whole display is full screen, not a half.
-    if (window.innerWidth >= span - 1) return "left";
+    // A window spanning the whole display is full screen, not a half:
+    // the strip sits on the right, as on the cover.
+    if (window.innerWidth >= span - 1) return "right";
     // Segments are reported relative to this window's viewport, so the
     // segment the window sits in is the one holding its centre point.
     const cx = window.innerWidth / 2;
     const mine = list.find((s) => cx >= s.x && cx < s.x + s.width);
     if (!mine) return null;
     // A whole segment lying to the left of ours positively puts this
-    // window in a right-hand segment.
-    return list.some((s) => s.x + s.width <= mine.x + 1) ? "right" : "left";
+    // window in a right-hand segment: strip on the right (outer edge).
+    if (list.some((s) => s.x + s.width <= mine.x + 1)) return "right";
+    // A whole segment lying to the right of ours positively puts this
+    // window in the left-hand segment: strip on the left (outer edge).
+    if (list.some((s) => s.x >= mine.x + mine.width - 1)) return "left";
+    // Segments exist but none lies wholly beside ours (e.g. a vertical
+    // fold): no positive reading either way.
+    return null;
   }
 
   function railSideFromCssSegments() {
@@ -514,8 +533,8 @@
       railSideFromSegments() ||
       railSideFromCssSegments() ||
       railSideFromWindowPosition() ||
-      "left";
-    $("app-view").classList.toggle("rail-right", side === "right");
+      "right";
+    $("app-view").classList.toggle("rail-left", side === "left");
   }
   window.addEventListener("resize", placeRail);
   window.addEventListener("orientationchange", placeRail);

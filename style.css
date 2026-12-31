@@ -400,13 +400,35 @@ body {
    wrappers (the labels) clip what they hold; and .panel-body /
    .modal-card clip horizontally above (overflow-x: hidden) as the
    last line of defence, so a stray wide element can never make the
-   panel pan sideways again. The date input stays the native control
-   — no appearance reset — so its picker keeps working. */
+   panel pan sideways again. The date input stays the native control,
+   so its picker keeps working; how it is painted is the corner fix
+   below. */
+/* Corner finish (Stephen, Dec 31, 2026: "Round the right edge of that
+   date field. It's squared off while everything else is rounded."):
+   the constraints above give the date input the same box as the text
+   fields, but iOS paints the native date control as its own layer
+   whose right side runs square at the corner rows — his screenshot
+   measures the white reaching full width at the top and bottom edges,
+   where the text fields curve in — so the box's rounded right corners
+   never show. Dropping the native appearance makes WebKit paint the
+   date input as an ordinary field: the shared rule's border, white
+   background, and 10px radius then draw all four of its corners,
+   exactly like the text fields. It is still the native date control —
+   tapping it opens the same picker — and its value stays centred,
+   the way the native control showed it. The label wrapper's clip
+   above stays as a backstop; nothing reaches it now. */
 #entry-form input[type="date"], #recurring-form input[type="date"] {
   width: 100%;
   max-width: 100%;
   min-width: 0;
   box-sizing: border-box;
+  -webkit-appearance: none;
+  appearance: none;
+  text-align: center;
+}
+#entry-form input[type="date"]::-webkit-date-and-time-value,
+#recurring-form input[type="date"]::-webkit-date-and-time-value {
+  text-align: center;
 }
 #entry-form input[type="text"], #entry-form input[type="number"],
 #entry-form select,

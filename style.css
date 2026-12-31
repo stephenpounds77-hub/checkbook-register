@@ -284,21 +284,39 @@ body {
 }
 
 /* ---------- entry form ---------- */
+/* The form is a bottom sheet snapped to the APP window in every layout:
+   anchored to the bottom, full content width, and the card itself
+   scrolls, so every field and both buttons are always reachable. It
+   also respects the rail strip exactly as the content does — the
+   overlay stops 88px short on the strip side (right by default; left
+   when placeRail has set rail-left on #app-view, a preceding sibling),
+   so the sheet snaps inside the register's own area and never covers
+   the strip. A width media query must never re-centre this card: on
+   the open Duo in split view such a query can fire on the full display
+   width while the app window is only a half, which left the card
+   floating in the screen space, taller than the window, its lower
+   buttons cut off and unreachable (Stephen, Dec 31, 2026). Bottom
+   sheet everywhere — there is no centred-card variant. */
 .modal {
   position: fixed;
-  inset: 0;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 88px;
   background: rgba(0, 0, 0, .45);
   display: flex;
   align-items: flex-end;
   justify-content: center;
   z-index: 10;
 }
+#app-view.rail-left ~ .modal { left: 88px; right: 0; }
 .modal[hidden] { display: none; }
 .modal-card {
   background: var(--paper);
   width: 100%;
   max-height: 92dvh;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   border-radius: 16px 16px 0 0;
   padding: 20px 18px calc(18px + env(safe-area-inset-bottom));
 }
@@ -321,9 +339,9 @@ body {
 .form-buttons .big-btn { flex: 1; }
 
 @media (min-width: 700px) {
-  /* Wide screens (foldable open, tablet, desktop): stretch full width. */
-  .modal { align-items: center; }
-  .modal-card { max-width: 560px; border-radius: 16px; }
+  /* Wide screens (foldable open, tablet, desktop): stretch full width.
+     Entry rows only — the form sheet is deliberately NOT re-centred
+     here (see the entry-form comment above). */
   .entry-row { grid-template-columns: 40px 84px 1fr 130px 130px; grid-template-rows: auto; padding: 10px 20px; }
   .entry-row .clr { grid-row: auto; }
   .entry-row .memo { grid-column: 3; }

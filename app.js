@@ -613,13 +613,34 @@
       const blob = new Blob([lines.join("\n") + "\n"], {
         type: "text/csv",
       });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `checkbook-export-${todayLocal()}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      const filename = `checkbook-export-${todayLocal()}.csv`;
+      // Delivery: hand the file to the iOS share sheet when it can take
+      // files (Save to Files / Mail / Messages). An anchor "download" in
+      // the home-screen app opens the CSV in the system document viewer,
+      // which renders it as a blank black page — from Stephen's seat the
+      // export simply didn't work (Dec 31, 2026). Fall back to the
+      // anchor download only where share-with-files is unavailable.
+      const file = new File([blob], filename, { type: "text/csv" });
+      let shared = false;
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file] });
+          shared = true;
+        } catch (shareErr) {
+          // Cancelling the share sheet is not an error: stay silent.
+          if (shareErr && shareErr.name === "AbortError") return;
+          // Any other share failure falls through to the download.
+        }
+      }
+      if (!shared) {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      }
     } catch (err) {
       alert("Could not export: " + (err.message || err));
     } finally {

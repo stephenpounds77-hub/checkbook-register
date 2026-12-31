@@ -14,6 +14,28 @@
     if (name === "app") placeRail();
   }
 
+  // Root-scroll guard (Dec 31, 2026): the stylesheet fixes html/body
+  // so the document cannot scroll or rubber-band at all — Stephen's
+  // screen recording showed the whole form panel, pinned bars and
+  // all, wobbling on drag because the drag was moving the root, not
+  // the panel. This listener is the second line of defence: a drag
+  // that starts on chrome — a panel's title or buttons, the topbar,
+  // the gaps, the strip — is cancelled outright, so the gesture has
+  // nowhere to go. Only the two designated scrollers may move: the
+  // register list and a form's fields band, and everything
+  // interactive lives inside one of them (rows and cleared toggles in
+  // .register; every input, select and the date field in .panel-body).
+  // Taps and clicks are untouched — this listens to touchmove only.
+  document.addEventListener(
+    "touchmove",
+    (ev) => {
+      const t = ev.target;
+      if (t && t.closest && t.closest(".register, .panel-body")) return;
+      ev.preventDefault();
+    },
+    { passive: false }
+  );
+
   const cfg = window.CHECKBOOK_CONFIG || {};
   if (
     !cfg.SUPABASE_URL ||

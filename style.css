@@ -11,7 +11,27 @@
   --row-alt: #fffdf4;
 }
 * { box-sizing: border-box; }
-html, body { height: 100%; overscroll-behavior: none; }
+/* The document itself must never scroll or bounce (root-cause fix,
+   Dec 31, 2026). Three rounds of panel-internal fixes could not stop
+   Stephen's form wobbling on drag because the movement was never in
+   the panel: the drag was rubber-banding the ROOT document, so every
+   layer on it — panel, pinned title, pinned buttons — translated
+   together. So the root is fixed in place and clipped: the only
+   things in the app allowed to move are the two designated inner
+   scrollers (.register and .panel-body, which declare touch-action
+   and overscroll containment below), and app.js carries a touchmove
+   guard as the second line of defence for drags that start on chrome.
+   The paper background sits on the root as well as the body so no
+   white can show at an edge. */
+html, body {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+html { background: var(--paper); }
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -20,7 +40,13 @@ body {
   font-size: 17px;
   -webkit-tap-highlight-color: transparent;
 }
-.view { min-height: 100%; }
+/* Views fill the fixed root exactly (was min-height, back when the
+   document itself was the page). The sign-in and setup views keep
+   their own vertical overflow so their box can never be clipped by a
+   short window now that the document cannot scroll — the register
+   view is a flex frame and never uses it. */
+.view { height: 100%; }
+#signin-view, #setup-view { overflow-y: auto; }
 
 /* ---------- sign-in ---------- */
 .signin-box {
@@ -102,7 +128,9 @@ body {
    positively places the app in the LEFT half of a split screen, the
    rail-left class trades the margin to the left and the strip follows
    it, so content never slides under the strip on either side. */
-#app-view { display: flex; flex-direction: row; height: 100dvh; margin-right: 88px; }
+/* height: 100% of the fixed body — the app frame fills the root
+   exactly, no viewport unit that could disagree with it. */
+#app-view { display: flex; flex-direction: row; height: 100%; margin-right: 88px; }
 #app-view.rail-left { margin-right: 0; margin-left: 88px; }
 /* position: relative makes the column the form overlays' home: they are
    absolutely positioned inside it (see .modal below), so they are sized
@@ -243,10 +271,16 @@ body {
 .total-value { display: block; font-size: 19px; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; }
 
 /* ---------- register ---------- */
+/* One of the app's two designated scrollers (the other is .panel-body
+   below): vertical pans scroll this list, and overscroll chains
+   nowhere — at the list's ends the gesture dies here instead of
+   reaching the root (which is fixed and cannot move anyway). */
 .register {
   flex: 1;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  overscroll-behavior: none;
 }
 /* While a form panel is open, the register behind it does not scroll:
    app.js puts form-open on #app-view for as long as either panel is up. */
@@ -343,6 +377,7 @@ body {
   min-height: 0;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
   overscroll-behavior: none;
   padding: 16px 18px 20px;
   scrollbar-width: none;

@@ -360,6 +360,7 @@ body {
   background: var(--paper);
   width: 100%;
   height: 100%;
+  overflow-x: hidden;
 }
 .modal-card h2 { margin: 0; font-size: 22px; }
 .panel-form {
@@ -376,6 +377,7 @@ body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
   overscroll-behavior: none;
@@ -383,6 +385,49 @@ body {
   scrollbar-width: none;
 }
 .panel-body::-webkit-scrollbar { display: none; }
+/* Width containment (Stephen's diagnosis, Dec 31, 2026: "The date field
+   is too wide for the screen. It moves to accommodate that. Make it
+   fit the screen width."): iOS WebKit gives input[type=date] an
+   intrinsic minimum size that defeats a plain width: 100%, so the
+   date field rendered wider than the panel — his recording shows it
+   extending past the panel's right edge — the fields scroller's
+   content was wider than the panel itself, and the scroller panned
+   sideways to accommodate the overflow, shifting the whole layer.
+   Every earlier round fought that movement; this one removes the
+   overflow. No control inside either form may be wider than the
+   panel: the full constraint set on the date inputs first, then on
+   every field, select, and button row in the panel; the field
+   wrappers (the labels) clip what they hold; and .panel-body /
+   .modal-card clip horizontally above (overflow-x: hidden) as the
+   last line of defence, so a stray wide element can never make the
+   panel pan sideways again. The date input stays the native control
+   — no appearance reset — so its picker keeps working. */
+#entry-form input[type="date"], #recurring-form input[type="date"] {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+#entry-form input[type="text"], #entry-form input[type="number"],
+#entry-form select,
+#recurring-form input[type="text"], #recurring-form input[type="number"],
+#recurring-form select {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.panel-body label {
+  max-width: 100%;
+  overflow: hidden;
+}
+.panel-body input, .panel-body select, .panel-body textarea,
+.panel-body .inout, .panel-body .check-row, .panel-body .toggle-btn {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.panel-foot .form-buttons { max-width: 100%; }
+.panel-foot .big-btn { min-width: 0; }
 .panel-foot {
   flex: none;
   padding: 12px 18px calc(12px + env(safe-area-inset-bottom));

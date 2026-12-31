@@ -89,18 +89,44 @@ body {
 }
 
 /* ---------- app frame ---------- */
-/* The 88px right margin keeps content clear of the Duo's own system rail,
-   which overlays the right edge of the cover screen. */
+/* The 88px right margin keeps app content clear of the Duo's own system
+   rail pill, which overlays the right edge of the screen. The margin
+   belongs to the SCREEN's right edge, so it stays put in both rail
+   positions below: with the rail on the right, the rail stands
+   immediately inside that 88px strip — the outermost app element on
+   that side, its icons fully tappable, never under the system pill —
+   and the entries stay clear of the pill exactly as they do with the
+   rail on the left. */
 #app-view { display: flex; flex-direction: row; height: 100dvh; margin-right: 88px; }
+/* Rail on the right (app in the right half of a split screen): reversing
+   the row puts the rail at the right end of the app area and the content
+   to its left. Side detection lives in app.js (placeRail). */
+#app-view.rail-right { flex-direction: row-reverse; }
 .main-col { flex: 1; min-width: 0; display: flex; flex-direction: column; height: 100%; }
 
+/* Hidden probe the rail detection reads env(viewport-segment-*) through:
+   position fixed so its rect reports viewport coordinates; zero-size and
+   invisible, never laid out in the flex row. */
+#seg-probe {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
 /* ---------- tool rail ---------- */
-/* A permanent in-flow column fixed on the left in every layout (Stephen,
-   Dec 31, 2026). The icons anchor to the BOTTOM of the rail: the top of
-   the screen can hold the battery and signal icons depending on which
-   side things fall, so the top of the rail stays empty green. The
-   bottom padding already carries the safe-area inset, so the icons sit
-   clear of the screen's bottom edge, level with the + Add entry zone. */
+/* An in-flow column that switches sides with the app (Stephen, Dec 31,
+   2026): left edge normally and in full screen; the right edge of the
+   app area when the app sits in the right half of a split screen, so it
+   always hugs the screen's outside edge. The icons anchor to the
+   BOTTOM of the rail: the top of the screen can hold the battery and
+   signal icons depending on which side things fall, so the top of the
+   rail stays empty green on both sides. The bottom padding carries the
+   safe-area inset, so the icons sit clear of the screen's bottom edge,
+   level with the + Add entry zone. */
 .rail {
   flex: 0 0 54px;
   width: 54px;

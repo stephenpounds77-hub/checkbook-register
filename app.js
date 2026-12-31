@@ -9,6 +9,9 @@
 
   function show(name) {
     for (const k of Object.keys(views)) views[k].hidden = k !== name;
+    // Re-place the rail once the app view is actually visible: the CSS
+    // segment probe reads zeroes while the view is hidden.
+    if (name === "app") placeRail();
   }
 
   const cfg = window.CHECKBOOK_CONFIG || {};
@@ -426,12 +429,97 @@
   });
 
   // ---- tool rail ----
-  // The rail is a fixed column on the left in every layout (Stephen,
-  // Dec 31, 2026). An earlier build tried to flip it to the outside edge
-  // of a split screen from the window position, but the home-screen web
-  // app reports no usable window position, so the flip never fired on
-  // his Duo — the left side is permanent. Its icons sit at the bottom
-  // of the rail (see .rail in style.css).
+  // The rail hugs the OUTSIDE edge of the screen (Stephen, Dec 31, 2026,
+  // correcting his own earlier read the same day): full screen and the
+  // closed cover put it on the left; in a split screen it stands on
+  // whichever edge is the screen's outer edge for the half the app sits
+  // in — left half, left edge; right half, RIGHT edge, never the centre
+  // seam. Its icons sit at the BOTTOM of the rail (see .rail in
+  // style.css): the top of the screen can hold the battery and signal
+  // icons depending on which side things fall, so the top of the rail
+  // stays empty on both sides.
+  //
+  // Side detection is a ladder, most trustworthy signal first, and the
+  // rail goes right ONLY on a positive indication that the app sits in
+  // the right half — anything doubtful leaves it on the left:
+  //   1. Window Segments API (getWindowSegments).
+  //   2. CSS viewport segments (media query + env() probe).
+  //   3. Window position on the screen (works in ordinary browser
+  //      windows; the home-screen app reports screenX = 0, so there it
+  //      simply never fires and the default stands).
+  //   4. Default: left.
+  function railSideFromSegments() {
+    if (typeof window.getWindowSegments !== "function") return null;
+    let segs;
+    try {
+      segs = window.getWindowSegments();
+    } catch (e) {
+      return null;
+    }
+    if (!segs || segs.length < 2) return null;
+    const list = Array.prototype.slice.call(segs).sort((a, b) => a.x - b.x);
+    const span =
+      list[list.length - 1].x + list[list.length - 1].width - list[0].x;
+    // A window spanning the whole display is full screen, not a half.
+    if (window.innerWidth >= span - 1) return "left";
+    // Segments are reported relative to this window's viewport, so the
+    // segment the window sits in is the one holding its centre point.
+    const cx = window.innerWidth / 2;
+    const mine = list.find((s) => cx >= s.x && cx < s.x + s.width);
+    if (!mine) return null;
+    // A whole segment lying to the left of ours positively puts this
+    // window in a right-hand segment.
+    return list.some((s) => s.x + s.width <= mine.x + 1) ? "right" : "left";
+  }
+
+  function railSideFromCssSegments() {
+    if (!window.matchMedia) return null;
+    if (!window.matchMedia("(horizontal-viewport-segments: 2)").matches)
+      return null;
+    if (
+      !window.CSS ||
+      !CSS.supports ||
+      !CSS.supports("left: env(viewport-segment-left 0 0)")
+    )
+      return null;
+    const probe = $("seg-probe");
+    if (!probe) return null;
+    // env(viewport-segment-left N 0) is segment N's left edge measured
+    // from this window's left edge, so it goes negative for a segment
+    // that sits off to our left.
+    const leftOf = (col) => {
+      probe.style.left = "env(viewport-segment-left " + col + " 0, 0px)";
+      return probe.getBoundingClientRect().left;
+    };
+    const seg0 = leftOf(0);
+    const seg1 = leftOf(1);
+    probe.style.left = "0px";
+    // Segment 1 starts at or before our left edge while segment 0 lies
+    // off to our left: this window IS segment 1 — the right half.
+    if (seg1 <= 0 && seg0 < 0) return "right";
+    // Segment 1 still ahead of us: we are in segment 0, or spanning.
+    if (seg1 > 0) return "left";
+    return null;
+  }
+
+  function railSideFromWindowPosition() {
+    if (!window.screen || typeof window.screenX !== "number" || !window.outerWidth)
+      return null;
+    const centre = window.screenX + window.outerWidth / 2;
+    return centre > window.screen.width / 2 ? "right" : null;
+  }
+
+  function placeRail() {
+    const side =
+      railSideFromSegments() ||
+      railSideFromCssSegments() ||
+      railSideFromWindowPosition() ||
+      "left";
+    $("app-view").classList.toggle("rail-right", side === "right");
+  }
+  window.addEventListener("resize", placeRail);
+  window.addEventListener("orientationchange", placeRail);
+  placeRail();
 
   // ---- search ----
   $("rail-search").addEventListener("click", () => {

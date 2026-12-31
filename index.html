@@ -51,22 +51,41 @@
 
 <!-- Register -->
 <section id="app-view" class="view" hidden>
-  <header class="topbar">
-    <select id="account-picker" aria-label="Account"></select>
-    <button id="signout-btn" class="small-btn" type="button">Sign out</button>
-  </header>
+  <nav class="rail" id="rail" aria-label="Register tools">
+    <button id="rail-search" class="rail-btn" type="button" aria-label="Search entries">
+      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.5" y1="15.5" x2="21" y2="21"/></svg>
+    </button>
+    <button id="rail-export" class="rail-btn" type="button" aria-label="Export all entries">
+      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11"/><path d="M7 10l5 5 5-5"/><path d="M4 19h16"/></svg>
+    </button>
+    <button id="rail-recurring" class="rail-btn" type="button" aria-label="Recurring entries">
+      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 3v4h-4"/></svg>
+    </button>
+  </nav>
 
-  <div class="totals" role="group" aria-label="Totals">
-    <div class="total"><span class="total-label">Balance</span><span class="total-value" id="total-balance">—</span></div>
-    <div class="total"><span class="total-label">Cleared</span><span class="total-value" id="total-cleared">—</span></div>
-    <div class="total"><span class="total-label">Outstanding</span><span class="total-value" id="total-outstanding">—</span></div>
+  <div class="main-col">
+    <header class="topbar">
+      <select id="account-picker" aria-label="Account"></select>
+      <button id="signout-btn" class="small-btn" type="button">Sign out</button>
+    </header>
+
+    <div class="totals" role="group" aria-label="Totals">
+      <div class="total"><span class="total-label">Balance</span><span class="total-value" id="total-balance">—</span></div>
+      <div class="total"><span class="total-label">Cleared</span><span class="total-value" id="total-cleared">—</span></div>
+      <div class="total"><span class="total-label">Outstanding</span><span class="total-value" id="total-outstanding">—</span></div>
+    </div>
+
+    <div id="searchbar" class="searchbar" hidden>
+      <input id="search-input" type="search" placeholder="Search name, note, or amount" aria-label="Search entries">
+      <button id="search-close" class="small-btn" type="button">Done</button>
+    </div>
+
+    <main id="register" class="register" aria-label="Register"></main>
+
+    <footer class="actionbar">
+      <button id="add-btn" class="big-btn primary" type="button">+ Add entry</button>
+    </footer>
   </div>
-
-  <main id="register" class="register" aria-label="Register"></main>
-
-  <footer class="actionbar">
-    <button id="add-btn" class="big-btn primary" type="button">+ Add entry</button>
-  </footer>
 </section>
 
 <!-- Entry form -->
@@ -101,6 +120,45 @@
         <button type="button" id="entry-cancel" class="big-btn">Cancel</button>
       </div>
       <button type="button" id="entry-delete" class="big-btn danger" hidden>Delete entry</button>
+    </form>
+  </div>
+</div>
+
+<!-- Recurring entries -->
+<div id="recurring-modal" class="modal" hidden>
+  <div class="modal-card">
+    <h2>Recurring</h2>
+    <div id="recurring-list"></div>
+    <h3 class="rec-subhead">Add a recurring entry</h3>
+    <form id="recurring-form">
+      <label>Name
+        <input id="r-name" type="text" list="payee-list" autocomplete="off">
+      </label>
+      <label>Note
+        <input id="r-note" type="text" autocomplete="off">
+      </label>
+      <div class="inout" role="group" aria-label="Money in or out">
+        <button type="button" id="r-out" class="toggle-btn selected">Money out</button>
+        <button type="button" id="r-in" class="toggle-btn">Money in</button>
+      </div>
+      <label>Amount
+        <input id="r-amount" type="number" inputmode="decimal" min="0" step="0.01" required>
+      </label>
+      <label>How often
+        <select id="r-frequency">
+          <option value="weekly">Weekly</option>
+          <option value="biweekly">Every 2 weeks</option>
+          <option value="monthly" selected>Monthly</option>
+        </select>
+      </label>
+      <label>Start date
+        <input id="r-start" type="date" required>
+      </label>
+      <p id="recurring-error" class="error" role="alert"></p>
+      <div class="form-buttons">
+        <button type="submit" class="big-btn primary">Add</button>
+        <button type="button" id="recurring-close" class="big-btn">Close</button>
+      </div>
     </form>
   </div>
 </div>

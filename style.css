@@ -32,13 +32,15 @@ body {
 .signin-icon { width: 96px; height: 96px; border-radius: 20px; }
 .signin-box h1 { font-size: 26px; margin: 16px 0 24px; }
 .signin-box form { text-align: left; }
-.signin-box label, #entry-form label {
+.signin-box label, #entry-form label, #recurring-form label {
   display: block;
   font-weight: 600;
   margin: 0 0 14px;
 }
 .signin-box input, #entry-form input[type="text"],
-#entry-form input[type="date"], #entry-form input[type="number"] {
+#entry-form input[type="date"], #entry-form input[type="number"],
+#recurring-form input[type="text"], #recurring-form input[type="date"],
+#recurring-form input[type="number"], #recurring-form select {
   display: block;
   width: 100%;
   margin-top: 6px;
@@ -87,7 +89,86 @@ body {
 }
 
 /* ---------- app frame ---------- */
-#app-view { display: flex; flex-direction: column; height: 100dvh; margin-right: 88px; }
+/* The 88px right margin keeps content clear of the Duo's own system rail,
+   which overlays the right edge of the cover screen. */
+#app-view { display: flex; flex-direction: row; height: 100dvh; margin-right: 88px; }
+#app-view.rail-right { flex-direction: row-reverse; }
+.main-col { flex: 1; min-width: 0; display: flex; flex-direction: column; height: 100%; }
+
+/* ---------- tool rail ---------- */
+/* A permanent in-flow column on the window's outside edge: left in full
+   screen and on the left half of a split, right on the right half
+   (app.js toggles .rail-right on #app-view from the window position). */
+.rail {
+  flex: 0 0 54px;
+  width: 54px;
+  background: var(--green);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
+  gap: 10px;
+}
+.rail-btn {
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.rail-btn:active, .rail-btn.on { background: rgba(255, 255, 255, .18); }
+.rail-btn:disabled { opacity: .5; }
+
+/* ---------- search ---------- */
+.searchbar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 12px;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+}
+.searchbar input {
+  flex: 1;
+  min-width: 0;
+  padding: 12px;
+  font-size: 17px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+}
+
+/* ---------- recurring ---------- */
+.rec-subhead { margin: 20px 0 12px; font-size: 18px; }
+.rec-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.rec-main { flex: 1; min-width: 0; }
+.rec-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rec-meta { font-size: 14px; color: var(--muted); }
+.rec-amount { font-weight: 800; font-variant-numeric: tabular-nums; }
+.rec-amount.out { color: var(--red); }
+.rec-amount.in { color: var(--green-bright); }
+.rec-del {
+  min-height: 40px;
+  padding: 6px 12px;
+  font-size: 15px;
+  font-weight: 600;
+  border: 1px solid var(--red);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--red);
+  cursor: pointer;
+}
 .topbar {
   display: flex;
   gap: 10px;

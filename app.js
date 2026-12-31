@@ -103,6 +103,10 @@
   let entries = []; // oldest first, each with _balanceCents computed
   let editingId = null;
   let moneyIn = false;
+  let searchQuery = "";
+  let rules = []; // recurring rules for the current account
+  let recurringAvailable = null; // null = not probed yet, false = table missing
+  let recMoneyIn = false;
 
   // ---- auth: email sign-in link + code, no password (Dec 29, 2026) ----
   // The link signs in a regular browser. The home-screen app is its own
@@ -195,12 +199,14 @@
       accountId = accounts[0].id;
     }
     picker.value = String(accountId);
-    loadEntries();
+    // Recurring generation first, so freshly generated entries are in the
+    // list this load renders. A no-op until the recurring table exists.
+    generateRecurring().finally(() => loadEntries());
   }
 
   $("account-picker").addEventListener("change", (ev) => {
     accountId = Number(ev.target.value);
-    loadEntries();
+    generateRecurring().finally(() => loadEntries());
   });
 
   async function loadEntries() {
@@ -244,14 +250,30 @@
     $("total-outstanding").textContent = fmt(balance - cleared);
   }
 
+  function matchesSearch(e) {
+    const q = searchQuery;
+    if (!q) return true;
+    if ((e.payee || "").toLowerCase().includes(q)) return true;
+    if ((e.memo || "").toLowerCase().includes(q)) return true;
+    const amt = Math.abs(e._cents) / 100;
+    return amt.toFixed(2).includes(q) || String(amt).includes(q);
+  }
+
   function renderRegister() {
     const reg = $("register");
     if (!entries.length) {
       reg.innerHTML = '<p class="empty-note">No entries yet.</p>';
       return;
     }
+    // Search filters the display only: every row keeps the running balance
+    // computed over the full register.
+    const visible = entries.filter(matchesSearch);
+    if (!visible.length) {
+      reg.innerHTML = '<p class="empty-note">No matching entries.</p>';
+      return;
+    }
     const parts = [];
-    for (const e of entries) {
+    for (const e of visible) {
       const d = e.entry_date; // yyyy-mm-dd
       const short = d.slice(5, 7) + "/" + d.slice(8, 10) + "/" + d.slice(2, 4);
       parts.push(
@@ -266,8 +288,8 @@
       );
     }
     reg.innerHTML = parts.join("");
-    // Land on the most recent entries.
-    reg.scrollTop = reg.scrollHeight;
+    // Land on the most recent entries; a search reads from the top.
+    reg.scrollTop = searchQuery ? 0 : reg.scrollHeight;
   }
 
   function renderPayeeList() {
@@ -400,6 +422,332 @@
       return;
     }
     closeForm();
+    loadEntries();
+  });
+
+  // ---- tool rail ----
+  // The rail stands on the window's outside edge: left in full screen and
+  // on the left half of a split, right on the right half. The side comes
+  // from the window's centre against the screen's centre; when the
+  // position cannot be read the rail stays on the left.
+  function placeRail() {
+    let right = false;
+    try {
+      const sx = window.screenX;
+      const sw = window.screen.width;
+      const ow = window.outerWidth;
+      if (typeof sx === "number" && sw > 0 && ow > 0 && ow < sw) {
+        right = sx + ow / 2 > sw / 2;
+      }
+    } catch { /* keep the left default */ }
+    views.app.classList.toggle("rail-right", right);
+  }
+  window.addEventListener("resize", placeRail);
+  window.addEventListener("orientationchange", placeRail);
+  placeRail();
+
+  // ---- search ----
+  $("rail-search").addEventListener("click", () => {
+    const bar = $("searchbar");
+    const opening = bar.hidden;
+    bar.hidden = !opening;
+    $("rail-search").classList.toggle("on", opening);
+    if (opening) {
+      $("search-input").focus();
+    } else {
+      $("search-input").value = "";
+      searchQuery = "";
+      renderRegister();
+    }
+  });
+  $("search-input").addEventListener("input", (ev) => {
+    searchQuery = ev.target.value.trim().toLowerCase();
+    renderRegister();
+  });
+  $("search-close").addEventListener("click", () => $("rail-search").click());
+
+  // ---- export: every entry, one CSV, same columns as the final export ----
+  function csvCell(v) {
+    const s = v == null ? "" : String(v);
+    return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+
+  $("rail-export").addEventListener("click", async () => {
+    const btn = $("rail-export");
+    if (btn.disabled || !accountId) return;
+    btn.disabled = true;
+    try {
+      const { count, error: countErr } = await db
+        .from("entries")
+        .select("id", { count: "exact", head: true })
+        .eq("account_id", accountId);
+      if (countErr) throw countErr;
+      const rows = [];
+      const pageSize = 1000;
+      for (let from = 0; ; from += pageSize) {
+        const { data, error } = await db
+          .from("entries")
+          .select("entry_date, payee, amount, memo, cleared")
+          .eq("account_id", accountId)
+          .order("entry_date", { ascending: true })
+          .order("id", { ascending: true })
+          .range(from, from + pageSize - 1);
+        if (error) throw error;
+        rows.push(...data);
+        if (data.length < pageSize) break;
+      }
+      if (count != null && rows.length !== count) {
+        alert(
+          `Export stopped: read ${rows.length} of ${count} entries, so the file would not be everything. Try again.`
+        );
+        return;
+      }
+      const lines = ["Date,Name,Amount,Check #,Memo,Category,Cleared"];
+      for (const r of rows) {
+        lines.push(
+          [
+            r.entry_date,
+            csvCell(r.payee),
+            Number(r.amount).toFixed(2),
+            "",
+            csvCell(r.memo || ""),
+            "",
+            r.cleared ? "Yes" : "No",
+          ].join(",")
+        );
+      }
+      const blob = new Blob([lines.join("\n") + "\n"], {
+        type: "text/csv",
+      });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `checkbook-export-${todayLocal()}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    } catch (err) {
+      alert("Could not export: " + (err.message || err));
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // ---- recurring ----
+  const FREQ_LABEL = {
+    weekly: "Weekly",
+    biweekly: "Every 2 weeks",
+    monthly: "Monthly",
+  };
+
+  function parseDate(s) {
+    const [y, m, d] = String(s).split("-").map(Number);
+    return new Date(y, (m || 1) - 1, d || 1);
+  }
+  function fmtDate(dt) {
+    const m = String(dt.getMonth() + 1).padStart(2, "0");
+    const d = String(dt.getDate()).padStart(2, "0");
+    return `${dt.getFullYear()}-${m}-${d}`;
+  }
+  function shortDate(s) {
+    return s.slice(5, 7) + "/" + s.slice(8, 10) + "/" + s.slice(2, 4);
+  }
+  // The k-th occurrence of a rule (k = 0 is the start date). Monthly keeps
+  // the start's day of month, clamped to the month's last day, with no
+  // drift: every occurrence is computed from the start date itself.
+  function occurrenceAt(rule, k) {
+    const start = parseDate(rule.start_date);
+    if (rule.frequency === "weekly") {
+      return new Date(start.getFullYear(), start.getMonth(), start.getDate() + 7 * k);
+    }
+    if (rule.frequency === "biweekly") {
+      return new Date(start.getFullYear(), start.getMonth(), start.getDate() + 14 * k);
+    }
+    const y = start.getFullYear();
+    const m = start.getMonth() + k;
+    const last = new Date(y, m + 1, 0).getDate();
+    return new Date(y, m, Math.min(start.getDate(), last));
+  }
+  function horizonDate() {
+    const t = new Date();
+    const last = new Date(t.getFullYear(), t.getMonth() + 3 + 1, 0).getDate();
+    return new Date(t.getFullYear(), t.getMonth() + 3, Math.min(t.getDate(), last));
+  }
+  // Occurrences after the rule's last_generated (or from its start date)
+  // through the horizon, as date objects.
+  function dueOccurrences(rule, through) {
+    const out = [];
+    const after = rule.last_generated || null;
+    for (let k = 0; k < 600; k++) {
+      const d = occurrenceAt(rule, k);
+      if (d > through) break;
+      if (!after || fmtDate(d) > after) out.push(d);
+    }
+    return out;
+  }
+  function nextOccurrence(rule) {
+    const after = rule.last_generated || null;
+    for (let k = 0; k < 600; k++) {
+      const d = occurrenceAt(rule, k);
+      if (!after || fmtDate(d) > after) return d;
+    }
+    return null;
+  }
+
+  async function loadRules() {
+    const { data, error } = await db
+      .from("recurring_rules")
+      .select("id, account_id, name, note, amount, frequency, start_date, last_generated, active")
+      .eq("account_id", accountId)
+      .order("id");
+    if (error) {
+      recurringAvailable = false;
+      rules = [];
+      return false;
+    }
+    recurringAvailable = true;
+    rules = data || [];
+    return true;
+  }
+
+  // Generate any due occurrences as ordinary uncleared entries and advance
+  // each rule's last_generated. Safe to call before the table exists: the
+  // rules read fails, nothing is written, and the register loads as before.
+  async function generateRecurring() {
+    if (!accountId) return;
+    if (!(await loadRules())) return;
+    const through = horizonDate();
+    for (const rule of rules) {
+      if (!rule.active) continue;
+      const dates = dueOccurrences(rule, through);
+      if (!dates.length) continue;
+      const rows = dates.map((d) => ({
+        account_id: rule.account_id,
+        entry_date: fmtDate(d),
+        payee: rule.name,
+        memo: rule.note || null,
+        amount: Number(rule.amount),
+        cleared: false,
+        recurring_id: rule.id,
+        recurring_date: fmtDate(d),
+      }));
+      const { error: insErr } = await db
+        .from("entries")
+        .upsert(rows, { onConflict: "recurring_id,recurring_date", ignoreDuplicates: true });
+      if (insErr) continue; // unique index is the backstop; retry next open
+      const last = fmtDate(dates[dates.length - 1]);
+      const { error: upErr } = await db
+        .from("recurring_rules")
+        .update({ last_generated: last })
+        .eq("id", rule.id);
+      if (!upErr) rule.last_generated = last;
+    }
+  }
+
+  const recModal = $("recurring-modal");
+
+  function setRecInOut(isIn) {
+    recMoneyIn = isIn;
+    $("r-in").classList.toggle("selected", isIn);
+    $("r-out").classList.toggle("selected", !isIn);
+  }
+  $("r-in").addEventListener("click", () => setRecInOut(true));
+  $("r-out").addEventListener("click", () => setRecInOut(false));
+
+  function renderRecurringList() {
+    const box = $("recurring-list");
+    if (recurringAvailable === false) {
+      box.innerHTML = '<p class="empty-note">Recurring is not available yet.</p>';
+      return;
+    }
+    if (!rules.length) {
+      box.innerHTML = '<p class="empty-note">No recurring entries yet.</p>';
+      return;
+    }
+    box.innerHTML = rules
+      .map((r) => {
+        const cents = toCents(r.amount);
+        const next = nextOccurrence(r);
+        return (
+          `<div class="rec-row">` +
+          `<div class="rec-main"><div class="rec-name">${esc(r.name)}</div>` +
+          `<div class="rec-meta">${esc(FREQ_LABEL[r.frequency] || r.frequency)}` +
+          (next ? ` · Next ${shortDate(fmtDate(next))}` : "") +
+          `</div></div>` +
+          `<span class="rec-amount ${cents < 0 ? "out" : "in"}">${fmt(cents)}</span>` +
+          `<button type="button" class="rec-del" data-del="${r.id}">Delete</button>` +
+          `</div>`
+        );
+      })
+      .join("");
+  }
+
+  async function openRecurring() {
+    $("recurring-error").textContent = "";
+    $("r-start").value = todayLocal();
+    recModal.hidden = false;
+    await loadRules();
+    renderRecurringList();
+  }
+
+  $("rail-recurring").addEventListener("click", openRecurring);
+  $("recurring-close").addEventListener("click", () => { recModal.hidden = true; });
+  recModal.addEventListener("click", (ev) => {
+    if (ev.target === recModal) recModal.hidden = true;
+  });
+
+  $("recurring-list").addEventListener("click", async (ev) => {
+    const btn = ev.target.closest("button[data-del]");
+    if (!btn) return;
+    const rule = rules.find((r) => r.id === Number(btn.dataset.del));
+    if (!rule) return;
+    if (!confirm(`Delete the recurring entry "${rule.name}"? Entries already added stay.`)) return;
+    const { error } = await db.from("recurring_rules").delete().eq("id", rule.id);
+    if (error) {
+      alert("Could not delete: " + error.message);
+      return;
+    }
+    rules = rules.filter((r) => r.id !== rule.id);
+    renderRecurringList();
+  });
+
+  $("recurring-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    $("recurring-error").textContent = "";
+    if (recurringAvailable === false) {
+      $("recurring-error").textContent = "Recurring is not available yet.";
+      return;
+    }
+    const amountAbs = Math.abs(Number($("r-amount").value));
+    if (!Number.isFinite(amountAbs) || !$("r-name").value.trim()) {
+      $("recurring-error").textContent = "Enter a name and an amount.";
+      return;
+    }
+    if (!$("r-start").value) {
+      $("recurring-error").textContent = "Pick a start date.";
+      return;
+    }
+    const signed = (recMoneyIn ? amountAbs : -amountAbs).toFixed(2);
+    const { error } = await db.from("recurring_rules").insert({
+      account_id: accountId,
+      name: $("r-name").value.trim(),
+      note: $("r-note").value.trim() || null,
+      amount: Number(signed),
+      frequency: $("r-frequency").value,
+      start_date: $("r-start").value,
+      active: true,
+    });
+    if (error) {
+      $("recurring-error").textContent = error.message;
+      return;
+    }
+    $("r-name").value = "";
+    $("r-note").value = "";
+    $("r-amount").value = "";
+    // Generate the new rule's occurrences right away, then show both the
+    // refreshed list and the entries they added to the register.
+    await generateRecurring();
+    renderRecurringList();
     loadEntries();
   });
 

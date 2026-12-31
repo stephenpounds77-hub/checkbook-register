@@ -110,6 +110,7 @@
   let rules = []; // recurring rules for the current account
   let recurringAvailable = null; // null = not probed yet, false = table missing
   let recMoneyIn = false;
+  let pendingRepeatRuleId = null; // rule made by a Repeat-this-entry save whose entry stamp has not landed yet
 
   // ---- auth: email sign-in link + code, no password (Dec 29, 2026) ----
   // The link signs in a regular browser. The home-screen app is its own
@@ -333,6 +334,15 @@
   // ---- entry form ----
   const modal = $("entry-modal");
 
+  // While either form sheet is open, the register behind it is locked
+  // (style.css: #app-view.form-open .register) so a drag lands on the
+  // sheet or on nothing, never on the list behind. Called at every
+  // point where a sheet opens or closes.
+  function syncFormLock() {
+    const open = !$("entry-modal").hidden || !$("recurring-modal").hidden;
+    $("app-view").classList.toggle("form-open", open);
+  }
+
   function setInOut(isIn) {
     moneyIn = isIn;
     $("f-in").classList.toggle("selected", isIn);
@@ -340,6 +350,10 @@
   }
   $("f-in").addEventListener("click", () => setInOut(true));
   $("f-out").addEventListener("click", () => setInOut(false));
+
+  $("f-repeat").addEventListener("change", () => {
+    $("f-frequency-row").hidden = !$("f-repeat").checked;
+  });
 
   function todayLocal() {
     const t = new Date();
@@ -370,12 +384,26 @@
       $("f-cleared").checked = false;
       setInOut(false);
     }
+    // "Repeat this entry" rides on the recurring table: where that table
+    // does not exist the row does not appear at all and the form behaves
+    // exactly as before. Every open starts it fresh — unchecked, the
+    // "How often" select hidden and back to Monthly, no pending rule —
+    // including when editing an entry that already repeats: checking it
+    // there makes a NEW rule from the entry as it stands (rules are
+    // still managed in the Recurring view).
+    pendingRepeatRuleId = null;
+    $("f-repeat-wrap").hidden = recurringAvailable !== true;
+    $("f-repeat").checked = false;
+    $("f-frequency-row").hidden = true;
+    $("f-frequency").value = "monthly";
     modal.hidden = false;
+    syncFormLock();
   }
 
   function closeForm() {
     modal.hidden = true;
     editingId = null;
+    syncFormLock();
   }
 
   $("add-btn").addEventListener("click", () => openForm(null));
@@ -405,16 +433,95 @@
       $("entry-error").textContent = "Pick a date.";
       return;
     }
-    const { error } = editingId
-      ? await db.from("entries").update(row).eq("id", editingId)
-      : await db.from("entries").insert(row);
+    const repeat = $("f-repeat").checked && recurringAvailable === true;
+    if (repeat && !row.payee) {
+      // A rule needs a name; the recurring form asks for one too.
+      $("entry-error").textContent = "Enter a payee — a repeating entry needs a name.";
+      return;
+    }
+    const { data: savedRows, error } = editingId
+      ? await db.from("entries").update(row).eq("id", editingId).select("id")
+      : await db.from("entries").insert(row).select("id");
     if (error) {
       $("entry-error").textContent = error.message;
       return;
     }
+    if (!repeat) {
+      closeForm();
+      loadEntries();
+      return;
+    }
+    // The entry is saved from here on, whatever happens to the repeat.
+    // A brand-new entry becomes the one being edited, so if the repeat
+    // setup fails and Save is tapped again it updates this entry
+    // instead of adding a second copy.
+    const savedId = editingId || (savedRows && savedRows[0] && savedRows[0].id);
+    if (!editingId && savedId) {
+      editingId = savedId;
+      $("entry-form-title").textContent = "Edit entry";
+      $("entry-delete").hidden = false;
+    }
+    const ruleErr = await setupRepeat(row, savedId);
+    if (ruleErr) {
+      $("entry-error").textContent =
+        "Your entry was saved, but the repeat could not be set up: " +
+        (ruleErr.message || ruleErr);
+      loadEntries();
+      return;
+    }
     closeForm();
+    // The new rule generates its later occurrences right away.
+    await generateRecurring();
     loadEntries();
   });
+
+  // "Repeat this entry": build a recurring rule out of the entry just
+  // saved, then stamp that entry as the rule's first occurrence. Rules
+  // store the amount exactly as entries do — signed, negative for money
+  // out (both forms compute it the same way, and generation copies the
+  // rule's amount into new entries verbatim) — so the entry's own signed
+  // amount goes in unchanged. last_generated starts at the entry's date,
+  // so generation produces the NEXT occurrence onward and can never
+  // duplicate the entry just made (the generation upsert on
+  // recurring_id + recurring_date is the backstop). Returns null on
+  // success, the error otherwise; the caller keeps the saved entry
+  // either way.
+  async function setupRepeat(row, savedId) {
+    if (!savedId) return new Error("the saved entry was not found");
+    try {
+      let ruleId = pendingRepeatRuleId;
+      if (!ruleId) {
+        const { data, error } = await db
+          .from("recurring_rules")
+          .insert({
+            account_id: accountId,
+            name: row.payee,
+            note: row.memo,
+            amount: row.amount,
+            frequency: $("f-frequency").value,
+            start_date: row.entry_date,
+            last_generated: row.entry_date,
+            active: true,
+          })
+          .select("id");
+        if (error) return error;
+        ruleId = data && data[0] && data[0].id;
+        if (!ruleId) return new Error("the repeat was not created");
+        // Remembered so a retry after a failed stamp reuses this rule
+        // instead of creating a second one.
+        pendingRepeatRuleId = ruleId;
+      }
+      const { error: stampErr } = await db
+        .from("entries")
+        .update({ recurring_id: ruleId, recurring_date: row.entry_date })
+        .eq("id", savedId);
+      if (stampErr) return stampErr;
+      pendingRepeatRuleId = null;
+      return null;
+    } catch (e) {
+      return e;
+    }
+  }
 
   $("entry-delete").addEventListener("click", async () => {
     if (!editingId) return;
@@ -801,14 +908,15 @@
     $("recurring-error").textContent = "";
     $("r-start").value = todayLocal();
     recModal.hidden = false;
+    syncFormLock();
     await loadRules();
     renderRecurringList();
   }
 
   $("rail-recurring").addEventListener("click", openRecurring);
-  $("recurring-close").addEventListener("click", () => { recModal.hidden = true; });
+  $("recurring-close").addEventListener("click", () => { recModal.hidden = true; syncFormLock(); });
   recModal.addEventListener("click", (ev) => {
-    if (ev.target === recModal) recModal.hidden = true;
+    if (ev.target === recModal) { recModal.hidden = true; syncFormLock(); }
   });
 
   $("recurring-list").addEventListener("click", async (ev) => {

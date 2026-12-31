@@ -11,7 +11,7 @@
   --row-alt: #fffdf4;
 }
 * { box-sizing: border-box; }
-html, body { height: 100%; }
+html, body { height: 100%; overscroll-behavior: none; }
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -39,6 +39,7 @@ body {
 }
 .signin-box input, #entry-form input[type="text"],
 #entry-form input[type="date"], #entry-form input[type="number"],
+#entry-form select,
 #recurring-form input[type="text"], #recurring-form input[type="date"],
 #recurring-form input[type="number"], #recurring-form select {
   display: block;
@@ -103,7 +104,11 @@ body {
    it, so content never slides under the strip on either side. */
 #app-view { display: flex; flex-direction: row; height: 100dvh; margin-right: 88px; }
 #app-view.rail-left { margin-right: 0; margin-left: 88px; }
-.main-col { flex: 1; min-width: 0; display: flex; flex-direction: column; height: 100%; }
+/* position: relative makes the column the form overlays' home: they are
+   absolutely positioned inside it (see .modal below), so they are sized
+   by the app's real space in every posture and can never float over the
+   full screen. */
+.main-col { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; height: 100%; }
 
 /* Hidden probe the rail detection reads env(viewport-segment-*) through:
    position fixed so its rect reports viewport coordinates; zero-size and
@@ -243,6 +248,9 @@ body {
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
 }
+/* While a form sheet is open, the register behind it does not scroll:
+   app.js puts form-open on #app-view for as long as either sheet is up. */
+#app-view.form-open .register { overflow: hidden; }
 .entry-row {
   display: grid;
   grid-template-columns: 34px 62px 1fr auto;
@@ -284,39 +292,42 @@ body {
 }
 
 /* ---------- entry form ---------- */
-/* The form is a bottom sheet snapped to the APP window in every layout:
-   anchored to the bottom, full content width, and the card itself
-   scrolls, so every field and both buttons are always reachable. It
-   also respects the rail strip exactly as the content does — the
-   overlay stops 88px short on the strip side (right by default; left
-   when placeRail has set rail-left on #app-view, a preceding sibling),
-   so the sheet snaps inside the register's own area and never covers
-   the strip. A width media query must never re-centre this card: on
-   the open Duo in split view such a query can fire on the full display
-   width while the app window is only a half, which left the card
-   floating in the screen space, taller than the window, its lower
-   buttons cut off and unreachable (Stephen, Dec 31, 2026). Bottom
-   sheet everywhere — there is no centred-card variant. */
+/* The form overlays live INSIDE the app's content column (.main-col in
+   index.html) and are absolutely positioned against it. The column is
+   exactly the app's real space in every posture — the flex layout and
+   the 88px rail-space margin size it — so a sheet snapped to the column
+   can never resolve against the full screen, run under the rail strip,
+   or float in the screen space. Body-level position:fixed overlays did
+   all three on the Duo in split view, and drags pulled them off the
+   screen (Stephen, Dec 31, 2026: "The entry forms all float in their
+   space and can be pulled off the screen still"). The card is anchored
+   to the column's bottom and scrolls itself, so every field and both
+   buttons are always reachable; overscroll is contained (html/body,
+   the overlay, the card) and opening a form locks the register behind
+   it (the form-open rule above), so a drag on the dimmed backdrop does
+   nothing and a drag inside the card scrolls the card's fields only —
+   the card itself never translates. Bottom sheet everywhere — there is
+   no centred-card variant, and a width media query must never re-centre
+   this card (on the open Duo in split view such a query can fire on
+   the full display width while the app window is only a half). */
 .modal {
-  position: fixed;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  right: 88px;
+  position: absolute;
+  inset: 0;
   background: rgba(0, 0, 0, .45);
   display: flex;
   align-items: flex-end;
   justify-content: center;
   z-index: 10;
+  overscroll-behavior: none;
 }
-#app-view.rail-left ~ .modal { left: 88px; right: 0; }
 .modal[hidden] { display: none; }
 .modal-card {
   background: var(--paper);
   width: 100%;
-  max-height: 92dvh;
+  max-height: 92%;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior: none;
   border-radius: 16px 16px 0 0;
   padding: 20px 18px calc(18px + env(safe-area-inset-bottom));
 }

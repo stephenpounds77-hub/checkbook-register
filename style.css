@@ -92,13 +92,15 @@ body {
 /* The 88px right margin keeps content clear of the Duo's own system rail,
    which overlays the right edge of the cover screen. */
 #app-view { display: flex; flex-direction: row; height: 100dvh; margin-right: 88px; }
-#app-view.rail-right { flex-direction: row-reverse; }
 .main-col { flex: 1; min-width: 0; display: flex; flex-direction: column; height: 100%; }
 
 /* ---------- tool rail ---------- */
-/* A permanent in-flow column on the window's outside edge: left in full
-   screen and on the left half of a split, right on the right half
-   (app.js toggles .rail-right on #app-view from the window position). */
+/* A permanent in-flow column fixed on the left in every layout (Stephen,
+   Dec 31, 2026). The icons anchor to the BOTTOM of the rail: the top of
+   the screen can hold the battery and signal icons depending on which
+   side things fall, so the top of the rail stays empty green. The
+   bottom padding already carries the safe-area inset, so the icons sit
+   clear of the screen's bottom edge, level with the + Add entry zone. */
 .rail {
   flex: 0 0 54px;
   width: 54px;
@@ -106,6 +108,7 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: flex-end;
   padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
   gap: 10px;
 }

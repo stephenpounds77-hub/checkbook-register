@@ -426,25 +426,12 @@
   });
 
   // ---- tool rail ----
-  // The rail stands on the window's outside edge: left in full screen and
-  // on the left half of a split, right on the right half. The side comes
-  // from the window's centre against the screen's centre; when the
-  // position cannot be read the rail stays on the left.
-  function placeRail() {
-    let right = false;
-    try {
-      const sx = window.screenX;
-      const sw = window.screen.width;
-      const ow = window.outerWidth;
-      if (typeof sx === "number" && sw > 0 && ow > 0 && ow < sw) {
-        right = sx + ow / 2 > sw / 2;
-      }
-    } catch { /* keep the left default */ }
-    views.app.classList.toggle("rail-right", right);
-  }
-  window.addEventListener("resize", placeRail);
-  window.addEventListener("orientationchange", placeRail);
-  placeRail();
+  // The rail is a fixed column on the left in every layout (Stephen,
+  // Dec 31, 2026). An earlier build tried to flip it to the outside edge
+  // of a split screen from the window position, but the home-screen web
+  // app reports no usable window position, so the flip never fired on
+  // his Duo — the left side is permanent. Its icons sit at the bottom
+  // of the rail (see .rail in style.css).
 
   // ---- search ----
   $("rail-search").addEventListener("click", () => {

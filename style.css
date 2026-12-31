@@ -248,8 +248,8 @@ body {
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
 }
-/* While a form sheet is open, the register behind it does not scroll:
-   app.js puts form-open on #app-view for as long as either sheet is up. */
+/* While a form panel is open, the register behind it does not scroll:
+   app.js puts form-open on #app-view for as long as either panel is up. */
 #app-view.form-open .register { overflow: hidden; }
 .entry-row {
   display: grid;
@@ -295,28 +295,29 @@ body {
 /* The form overlays live INSIDE the app's content column (.main-col in
    index.html) and are absolutely positioned against it. The column is
    exactly the app's real space in every posture — the flex layout and
-   the 88px rail-space margin size it — so a sheet snapped to the column
+   the 88px rail-space margin size it — so a form sized to the column
    can never resolve against the full screen, run under the rail strip,
    or float in the screen space. Body-level position:fixed overlays did
    all three on the Duo in split view, and drags pulled them off the
-   screen (Stephen, Dec 31, 2026: "The entry forms all float in their
-   space and can be pulled off the screen still"). The card is anchored
-   to the column's bottom and scrolls itself, so every field and both
-   buttons are always reachable; overscroll is contained (html/body,
-   the overlay, the card) and opening a form locks the register behind
-   it (the form-open rule above), so a drag on the dimmed backdrop does
-   nothing and a drag inside the card scrolls the card's fields only —
-   the card itself never translates. Bottom sheet everywhere — there is
-   no centred-card variant, and a width media query must never re-centre
-   this card (on the open Duo in split view such a query can fire on
-   the full display width while the app window is only a half). */
+   screen (Stephen, Dec 31, 2026). Overscroll is contained (html/body,
+   the overlay, the fields scroller) and opening a form locks the
+   register behind it (the form-open rule above).
+   The form is a full PANEL, not a sheet (Stephen's prescription, Dec
+   31, 2026: "pin the save / cancel buttons so it doesn't float
+   anymore"): the card fills the column top to bottom — no height cap,
+   no gap, no dimmed register peeking — and inside it the title band
+   and the actions bar are pinned while ONLY the fields scroll, with
+   the fields' scrollbar hidden (the visible "slide bar" was the tell
+   that the whole card, buttons included, was one scrolling slab). The
+   form element itself carries the panel layout (.panel-form), so Save
+   stays a native submit inside its form. There is no centred-card
+   variant, and a width media query must never re-centre this panel
+   (on the open Duo in split view such a query can fire on the full
+   display width while the app window is only a half). */
 .modal {
   position: absolute;
   inset: 0;
   background: rgba(0, 0, 0, .45);
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
   z-index: 10;
   overscroll-behavior: none;
 }
@@ -324,14 +325,35 @@ body {
 .modal-card {
   background: var(--paper);
   width: 100%;
-  max-height: 92%;
+  height: 100%;
+}
+.modal-card h2 { margin: 0; font-size: 22px; }
+.panel-form {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.panel-head {
+  flex: none;
+  padding: 20px 18px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.panel-body {
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: none;
-  border-radius: 16px 16px 0 0;
-  padding: 20px 18px calc(18px + env(safe-area-inset-bottom));
+  padding: 16px 18px 20px;
+  scrollbar-width: none;
 }
-.modal-card h2 { margin: 0 0 16px; font-size: 22px; }
+.panel-body::-webkit-scrollbar { display: none; }
+.panel-foot {
+  flex: none;
+  padding: 12px 18px calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+}
+.panel-foot .error { margin: 0 0 8px; }
 .inout { display: flex; gap: 8px; margin: 0 0 14px; }
 .toggle-btn {
   flex: 1;
@@ -351,7 +373,7 @@ body {
 
 @media (min-width: 700px) {
   /* Wide screens (foldable open, tablet, desktop): stretch full width.
-     Entry rows only — the form sheet is deliberately NOT re-centred
+     Entry rows only — the form panel is deliberately NOT re-centred
      here (see the entry-form comment above). */
   .entry-row { grid-template-columns: 40px 84px 1fr 130px 130px; grid-template-rows: auto; padding: 10px 20px; }
   .entry-row .clr { grid-row: auto; }

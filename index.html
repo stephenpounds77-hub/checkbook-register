@@ -87,89 +87,107 @@
       <button id="add-btn" class="big-btn primary" type="button">+ Add entry</button>
     </footer>
 
-    <!-- Entry form -->
+    <!-- Entry form: a full panel, not a sheet — title pinned at the top,
+         fields the only scrolling part, actions pinned at the bottom
+         (Stephen, Dec 31, 2026). The form itself is the panel layout so
+         every control, Save included, stays inside the form element. -->
     <div id="entry-modal" class="modal" hidden>
       <div class="modal-card">
-        <h2 id="entry-form-title">Add entry</h2>
-        <form id="entry-form">
-          <label>Date
-            <input id="f-date" type="date" required>
-          </label>
-          <label>Payee
-            <input id="f-payee" type="text" list="payee-list" autocomplete="off">
-            <datalist id="payee-list"></datalist>
-          </label>
-          <label>Memo
-            <input id="f-memo" type="text" autocomplete="off">
-          </label>
-          <div class="inout" role="group" aria-label="Money in or out">
-            <button type="button" id="f-out" class="toggle-btn selected">Money out</button>
-            <button type="button" id="f-in" class="toggle-btn">Money in</button>
+        <form id="entry-form" class="panel-form">
+          <div class="panel-head">
+            <h2 id="entry-form-title">Add entry</h2>
           </div>
-          <label>Amount
-            <input id="f-amount" type="number" inputmode="decimal" min="0" step="0.01" required>
-          </label>
-          <label class="check-row">
-            <input id="f-cleared" type="checkbox">
-            <span>Cleared</span>
-          </label>
-          <div id="f-repeat-wrap" hidden>
-            <label class="check-row">
-              <input id="f-repeat" type="checkbox">
-              <span>Repeat this entry</span>
+          <div class="panel-body">
+            <label>Date
+              <input id="f-date" type="date" required>
             </label>
-            <label id="f-frequency-row" hidden>How often
-              <select id="f-frequency">
+            <label>Payee
+              <input id="f-payee" type="text" list="payee-list" autocomplete="off">
+              <datalist id="payee-list"></datalist>
+            </label>
+            <label>Memo
+              <input id="f-memo" type="text" autocomplete="off">
+            </label>
+            <div class="inout" role="group" aria-label="Money in or out">
+              <button type="button" id="f-out" class="toggle-btn selected">Money out</button>
+              <button type="button" id="f-in" class="toggle-btn">Money in</button>
+            </div>
+            <label>Amount
+              <input id="f-amount" type="number" inputmode="decimal" min="0" step="0.01" required>
+            </label>
+            <label class="check-row">
+              <input id="f-cleared" type="checkbox">
+              <span>Cleared</span>
+            </label>
+            <div id="f-repeat-wrap" hidden>
+              <label class="check-row">
+                <input id="f-repeat" type="checkbox">
+                <span>Repeat this entry</span>
+              </label>
+              <label id="f-frequency-row" hidden>How often
+                <select id="f-frequency">
+                  <option value="weekly">Weekly</option>
+                  <option value="biweekly">Every 2 weeks</option>
+                  <option value="monthly" selected>Monthly</option>
+                </select>
+              </label>
+            </div>
+          </div>
+          <div class="panel-foot">
+            <p id="entry-error" class="error" role="alert"></p>
+            <div class="form-buttons">
+              <button type="submit" class="big-btn primary">Save</button>
+              <button type="button" id="entry-cancel" class="big-btn">Cancel</button>
+            </div>
+            <button type="button" id="entry-delete" class="big-btn danger" hidden>Delete entry</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Recurring entries: same full-panel structure as the entry form.
+         The form wraps all three bands so Add stays a native submit;
+         the list's Delete buttons are explicit type="button" (app.js),
+         so nesting the list inside the form cannot submit it. -->
+    <div id="recurring-modal" class="modal" hidden>
+      <div class="modal-card">
+        <form id="recurring-form" class="panel-form">
+          <div class="panel-head">
+            <h2>Recurring</h2>
+          </div>
+          <div class="panel-body">
+            <div id="recurring-list"></div>
+            <h3 class="rec-subhead">Add a recurring entry</h3>
+            <label>Name
+              <input id="r-name" type="text" list="payee-list" autocomplete="off">
+            </label>
+            <label>Note
+              <input id="r-note" type="text" autocomplete="off">
+            </label>
+            <div class="inout" role="group" aria-label="Money in or out">
+              <button type="button" id="r-out" class="toggle-btn selected">Money out</button>
+              <button type="button" id="r-in" class="toggle-btn">Money in</button>
+            </div>
+            <label>Amount
+              <input id="r-amount" type="number" inputmode="decimal" min="0" step="0.01" required>
+            </label>
+            <label>How often
+              <select id="r-frequency">
                 <option value="weekly">Weekly</option>
                 <option value="biweekly">Every 2 weeks</option>
                 <option value="monthly" selected>Monthly</option>
               </select>
             </label>
+            <label>Start date
+              <input id="r-start" type="date" required>
+            </label>
           </div>
-          <p id="entry-error" class="error" role="alert"></p>
-          <div class="form-buttons">
-            <button type="submit" class="big-btn primary">Save</button>
-            <button type="button" id="entry-cancel" class="big-btn">Cancel</button>
-          </div>
-          <button type="button" id="entry-delete" class="big-btn danger" hidden>Delete entry</button>
-        </form>
-      </div>
-    </div>
-
-    <!-- Recurring entries -->
-    <div id="recurring-modal" class="modal" hidden>
-      <div class="modal-card">
-        <h2>Recurring</h2>
-        <div id="recurring-list"></div>
-        <h3 class="rec-subhead">Add a recurring entry</h3>
-        <form id="recurring-form">
-          <label>Name
-            <input id="r-name" type="text" list="payee-list" autocomplete="off">
-          </label>
-          <label>Note
-            <input id="r-note" type="text" autocomplete="off">
-          </label>
-          <div class="inout" role="group" aria-label="Money in or out">
-            <button type="button" id="r-out" class="toggle-btn selected">Money out</button>
-            <button type="button" id="r-in" class="toggle-btn">Money in</button>
-          </div>
-          <label>Amount
-            <input id="r-amount" type="number" inputmode="decimal" min="0" step="0.01" required>
-          </label>
-          <label>How often
-            <select id="r-frequency">
-              <option value="weekly">Weekly</option>
-              <option value="biweekly">Every 2 weeks</option>
-              <option value="monthly" selected>Monthly</option>
-            </select>
-          </label>
-          <label>Start date
-            <input id="r-start" type="date" required>
-          </label>
-          <p id="recurring-error" class="error" role="alert"></p>
-          <div class="form-buttons">
-            <button type="submit" class="big-btn primary">Add</button>
-            <button type="button" id="recurring-close" class="big-btn">Close</button>
+          <div class="panel-foot">
+            <p id="recurring-error" class="error" role="alert"></p>
+            <div class="form-buttons">
+              <button type="submit" class="big-btn primary">Add</button>
+              <button type="button" id="recurring-close" class="big-btn">Close</button>
+            </div>
           </div>
         </form>
       </div>

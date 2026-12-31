@@ -64,9 +64,9 @@ body {
   margin: 0 0 14px;
 }
 .signin-box input, #entry-form input[type="text"],
-#entry-form input[type="date"], #entry-form input[type="number"],
+#entry-form input[type="number"],
 #entry-form select,
-#recurring-form input[type="text"], #recurring-form input[type="date"],
+#recurring-form input[type="text"],
 #recurring-form input[type="number"], #recurring-form select {
   display: block;
   width: 100%;
@@ -403,25 +403,44 @@ body {
    panel pan sideways again. The date input stays the native control,
    so its picker keeps working; how it is painted is the corner fix
    below. */
-/* Corner finish (Stephen, Dec 31, 2026: "Round the right edge of that
-   date field. It's squared off while everything else is rounded."):
-   the constraints above give the date input the same box as the text
-   fields, but iOS paints the native date control as its own layer
-   whose right side runs square at the corner rows — his screenshot
-   measures the white reaching full width at the top and bottom edges,
-   where the text fields curve in — so the box's rounded right corners
-   never show. Dropping the native appearance makes WebKit paint the
-   date input as an ordinary field: the shared rule's border, white
-   background, and 10px radius then draw all four of its corners,
-   exactly like the text fields. It is still the native date control —
-   tapping it opens the same picker — and its value stays centred,
-   the way the native control showed it. The label wrapper's clip
-   above stays as a backstop; nothing reaches it now. */
+/* Corner finish, round 2 (Stephen, Dec 31, 2026: "Round the right
+   edge of that date field. It's squared off while everything else is
+   rounded." — then, of round 1: "Nope still squared in both the new
+   entry screen and the reoccurring screen."): the date input used to
+   carry the field's box itself — the same border, white background,
+   and 10px radius as the text fields — but iOS paints the native
+   date control as its own layer whose right side runs square at full
+   width, and neither the box's radius nor dropping the native
+   appearance (round 1) changed what it paints on his Duo. So the box
+   moved off the input entirely: the .date-field span wrapped around
+   each date input (index.html) IS the visual field — an ordinary
+   element with the same white background, border, and 10px radius as
+   the text fields, its right edge inset from the panel exactly like
+   theirs, clipping what it holds — and the input inside is box-less
+   (transparent, borderless), filling the wrapper so the tap lands on
+   the input itself and opens the same native picker. Whatever the
+   control paints is clipped to the wrapper's rounded shape. The
+   value stays centred, the way the native control showed it. */
+#entry-form .date-field, #recurring-form .date-field {
+  display: block;
+  margin-top: 6px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
 #entry-form input[type="date"], #recurring-form input[type="date"] {
+  display: block;
   width: 100%;
   max-width: 100%;
   min-width: 0;
   box-sizing: border-box;
+  margin: 0;
+  padding: 13px 14px;
+  font-size: 17px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
   -webkit-appearance: none;
   appearance: none;
   text-align: center;
